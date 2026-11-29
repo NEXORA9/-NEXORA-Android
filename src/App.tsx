@@ -984,22 +984,31 @@ setRoutineTasks(remainingTasks)
       }
   
       const [hours, minutes] = reminder.time.split(':').map(Number)
-  
-      await LocalNotifications.schedule({
-        notifications: [
-          {
-            id: Math.abs(reminder.id % 2147483647) || 1,
-            title: 'NEXORA Reminder',
-            body: reminder.title,
-            schedule: {
-              on: {
-                hour: hours,
-                minute: minutes
-              }
+      const exactStatus =
+      await LocalNotifications.checkExactNotificationSetting()
+    
+    console.log('EXACT ALARM STATUS:', exactStatus)
+    
+    const scheduleResult = await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: Math.abs(reminder.id % 2147483647) || 1,
+          title: 'NEXORA Reminder',
+          body: reminder.title,
+          schedule: {
+            on: {
+              hour: hours,
+              minute: minutes
             }
           }
-        ]
-      })
+        }
+      ]
+    })
+    
+    console.log('REMINDER SCHEDULE RESULT:', scheduleResult)
+    
+    const pending = await LocalNotifications.getPending()
+    console.log('PENDING REMINDERS:', pending)
     } catch (error) {
       console.error('Reminder scheduling error:', error)
       setNotice('Could not schedule notification.')
