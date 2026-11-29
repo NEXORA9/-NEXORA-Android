@@ -1,0 +1,286 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+    <stop stop-color="#211044"/>
+    <stop offset=".45" stop-color="#0c0920"/>
+    <stop offset="1" stop-color="#01020a"/>
+  </radialGradient>
+
+  <radialGradient id="earth" cx="30%" cy="23%" r="78%">
+    <stop stop-color="#c8f4ff"/>
+    <stop offset=".12" stop-color="#5cb8ee"/>
+    <stop offset=".32" stop-color="#1769b5"/>
+    <stop offset=".58" stop-color="#103b77"/>
+    <stop offset=".8" stop-color="#101b42"/>
+    <stop offset="1" stop-color="#020611"/>
+  </radialGradient>
+
+  <radialGradient id="shadow" cx="30%" cy="25%" r="85%">
+    <stop offset=".35" stop-color="#000" stop-opacity="0"/>
+    <stop offset=".65" stop-color="#000" stop-opacity=".1"/>
+    <stop offset="1" stop-color="#000" stop-opacity=".94"/>
+  </radialGradient>
+
+  <linearGradient id="land" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#e0e5ae"/>
+    <stop offset=".2" stop-color="#83c58d"/>
+    <stop offset=".55" stop-color="#318b76"/>
+    <stop offset="1" stop-color="#12415d"/>
+  </linearGradient>
+
+  <linearGradient id="purpleRing" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#f1c6ff"/>
+    <stop offset=".25" stop-color="#a52dff"/>
+    <stop offset=".55" stop-color="#6415ff"/>
+    <stop offset=".8" stop-color="#d58aff"/>
+    <stop offset="1" stop-color="#6520d8"/>
+  </linearGradient>
+
+  <radialGradient id="nebula">
+    <stop stop-color="#e8a0ff" stop-opacity=".9"/>
+    <stop offset=".25" stop-color="#a33bff" stop-opacity=".6"/>
+    <stop offset=".65" stop-color="#641bdb" stop-opacity=".2"/>
+    <stop offset="1" stop-color="#3d0b99" stop-opacity="0"/>
+  </radialGradient>
+
+  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#fff"/>
+    <stop offset=".16" stop-color="#a9b8d1"/>
+    <stop offset=".32" stop-color="#fff"/>
+    <stop offset=".48" stop-color="#776b9f"/>
+    <stop offset=".68" stop-color="#e9dcff"/>
+    <stop offset=".85" stop-color="#8d65d2"/>
+    <stop offset="1" stop-color="#30204e"/>
+  </linearGradient>
+
+  <linearGradient id="wordMetal" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#fff"/>
+    <stop offset=".4" stop-color="#d8c9ff"/>
+    <stop offset="1" stop-color="#8053c6"/>
+  </linearGradient>
+
+  <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0">
+    <stop stop-color="#f0baff" stop-opacity=".95"/>
+    <stop offset=".35" stop-color="#a52dff" stop-opacity=".6"/>
+    <stop offset="1" stop-color="#8a30ff" stop-opacity="0"/>
+  </linearGradient>
+
+  <filter id="blur40" x="-100%" y="-100%" width="300%" height="300%">
+    <feGaussianBlur stdDeviation="40"/>
+  </filter>
+  <filter id="blur20" x="-100%" y="-100%" width="300%" height="300%">
+    <feGaussianBlur stdDeviation="20"/>
+  </filter>
+  <filter id="blur8" x="-100%" y="-100%" width="300%" height="300%">
+    <feGaussianBlur stdDeviation="8"/>
+  </filter>
+  <filter id="shadow3d" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="12"/>
+  </filter>
+
+  <clipPath id="planetClip">
+    <circle cx="512" cy="380" r="225"/>
+  </clipPath>
+</defs>
+
+<!-- SPACE BACKGROUND -->
+<rect width="1024" height="1024" rx="80" fill="url(#bg)"/>
+
+<!-- DEEP GALAXY CLOUDS -->
+<ellipse cx="245" cy="300" rx="310" ry="220"
+ fill="url(#nebula)" filter="url(#blur40)"/>
+<ellipse cx="790" cy="250" rx="290" ry="230"
+ fill="url(#nebula)" filter="url(#blur40)"/>
+<ellipse cx="530" cy="560" rx="350" ry="180"
+ fill="#8a20ff" opacity=".55" filter="url(#blur40)"/>
+
+<!-- GALAXY SPIRAL -->
+<g fill="none" stroke-linecap="round">
+ <path d="M90 300 C190 80 480 65 650 190
+ C820 320 750 510 580 550"
+ stroke="#7c25ff" stroke-width="38" opacity=".18"
+ filter="url(#blur20)"/>
+ <path d="M80 300 C190 100 470 75 640 195
+ C790 310 730 475 600 530"
+ stroke="#b34aff" stroke-width="7" opacity=".65"
+ filter="url(#blur8)"/>
+ <path d="M940 280 C800 80 540 75 390 180
+ C250 280 300 470 445 530"
+ stroke="#8b32ff" stroke-width="22" opacity=".2"
+ filter="url(#blur20)"/>
+ <path d="M940 280 C800 100 550 90 405 190
+ C270 285 320 450 445 510"
+ stroke="#d9a1ff" stroke-width="4" opacity=".65"/>
+</g>
+
+<!-- NEBULA CLOUDS -->
+<g opacity=".75">
+ <ellipse cx="180" cy="190" rx="120" ry="80"
+ fill="url(#nebula)" transform="rotate(-30 180 190)"/>
+ <ellipse cx="850" cy="420" rx="150" ry="100"
+ fill="url(#nebula)" transform="rotate(30 850 420)"/>
+ <ellipse cx="720" cy="120" rx="130" ry="70"
+ fill="url(#nebula)"/>
+</g>
+
+<!-- STARS -->
+<g fill="#fff">
+ <circle cx="120" cy="120" r="3"/>
+ <circle cx="210" cy="80" r="2"/>
+ <circle cx="850" cy="100" r="3"/>
+ <circle cx="920" cy="210" r="2"/>
+ <circle cx="90" cy="430" r="3"/>
+ <circle cx="890" cy="520" r="3"/>
+ <circle cx="760" cy="90" r="2"/>
+ <circle cx="310" cy="560" r="2"/>
+ <circle cx="690" cy="600" r="3"/>
+ <circle cx="180" cy="590" r="2"/>
+ <circle cx="820" cy="650" r="2"/>
+ <circle cx="430" cy="105" r="2"/>
+ <circle cx="600" cy="80" r="2"/>
+</g>
+
+<g stroke="#dcbaff" stroke-width="2" opacity=".8">
+ <path d="M850 90v24 M838 102h24"/>
+ <path d="M120 400v20 M110 410h20"/>
+ <path d="M900 490v22 M889 501h22"/>
+ <path d="M280 160v15 M272 167h16"/>
+</g>
+
+<!-- PLANET OUTER AURA -->
+<circle cx="512" cy="380" r="260"
+ fill="#8b2cff" opacity=".6" filter="url(#blur40)"/>
+<circle cx="512" cy="380" r="240"
+ fill="none" stroke="#a94aff" stroke-width="22"
+ opacity=".8" filter="url(#blur20)"/>
+<circle cx="512" cy="380" r="231"
+ fill="none" stroke="#e3b4ff" stroke-width="4"
+ opacity=".85"/>
+
+<!-- EARTH -->
+<circle cx="512" cy="380" r="225" fill="url(#earth)"/>
+
+<g clip-path="url(#planetClip)">
+ <!-- CONTINENTS -->
+ <path d="M300 255 L335 210 395 215 440 250
+  425 300 390 325 370 365 330 350 290 310Z"
+  fill="url(#land)"/>
+
+ <path d="M420 350 L465 320 510 345 540 395
+  520 455 485 510 455 475 435 420Z"
+  fill="url(#land)"/>
+
+ <path d="M545 215 L610 195 675 230 710 280
+  680 330 640 315 610 350 570 315 540 270Z"
+  fill="url(#land)"/>
+
+ <path d="M650 385 L705 360 760 395 775 440
+  735 490 685 490 655 450Z"
+  fill="url(#land)"/>
+
+ <!-- CLOUD SYSTEMS -->
+ <g fill="none" stroke="#eafaff" stroke-width="11"
+  stroke-linecap="round" opacity=".55">
+  <path d="M285 275 Q360 235 420 280 T520 285"/>
+  <path d="M520 235 Q590 205 665 250 T750 275"/>
+  <path d="M300 400 Q390 360 460 405 T555 420"/>
+  <path d="M550 470 Q630 425 720 455"/>
+ </g>
+
+ <!-- CLOUD HIGHLIGHTS -->
+ <g fill="none" stroke="#fff" stroke-width="4" opacity=".45">
+  <path d="M305 325 Q390 290 480 335"/>
+  <path d="M545 300 Q630 265 710 320"/>
+  <path d="M405 470 Q465 440 530 470"/>
+ </g>
+
+ <!-- SPHERICAL SHADING -->
+ <circle cx="512" cy="380" r="225" fill="url(#shadow)"/>
+
+ <!-- PURPLE REFLECTION -->
+ <ellipse cx="512" cy="575" rx="205" ry="65"
+ fill="#a72fff" opacity=".3" filter="url(#blur20)"/>
+</g>
+
+<!-- ATMOSPHERIC LIGHT -->
+<path d="M300 535 Q512 650 724 535"
+ fill="none" stroke="#b95aff" stroke-width="17"
+ opacity=".9" filter="url(#blur20)"/>
+<path d="M300 535 Q512 650 724 535"
+ fill="none" stroke="#f0c4ff" stroke-width="4"
+ opacity=".9"/>
+
+<!-- RISING LIGHT BEAM -->
+<ellipse cx="512" cy="620" rx="270" ry="60"
+ fill="#9e2bff" opacity=".8" filter="url(#blur40)"/>
+<path d="M400 610 Q512 450 624 610"
+ fill="none" stroke="#e7aaff" stroke-width="14"
+ opacity=".75" filter="url(#blur20)"/>
+<ellipse cx="512" cy="620" rx="180" ry="28"
+ fill="url(#beam)" opacity=".9"/>
+
+<!-- ORBIT RINGS -->
+<ellipse cx="512" cy="380" rx="320" ry="115"
+ transform="rotate(-24 512 380)"
+ fill="none" stroke="#8e27ff" stroke-width="30"
+ opacity=".45" filter="url(#blur20)"/>
+<ellipse cx="512" cy="380" rx="320" ry="115"
+ transform="rotate(-24 512 380)"
+ fill="none" stroke="url(#purpleRing)" stroke-width="7"/>
+<ellipse cx="512" cy="380" rx="330" ry="125"
+ transform="rotate(-24 512 380)"
+ fill="none" stroke="#e0a6ff" stroke-width="2"
+ opacity=".7"/>
+
+<!-- METALLIC 3D N SHADOW -->
+<path d="M405 515 V265 L620 515 V265"
+ fill="none" stroke="#130a29" stroke-width="85"
+ stroke-linejoin="bevel" filter="url(#shadow3d)"/>
+
+<!-- N PURPLE ENERGY -->
+<path d="M405 515 V265 L620 515 V265"
+ fill="none" stroke="#9d35ff" stroke-width="76"
+ stroke-linejoin="bevel" opacity=".8" filter="url(#blur20)"/>
+
+<!-- METALLIC LETTER -->
+<path d="M405 515 V265 L620 515 V265"
+ fill="none" stroke="#31204f" stroke-width="62"
+ stroke-linejoin="bevel"/>
+<path d="M405 515 V265 L620 515 V265"
+ fill="none" stroke="url(#metal)" stroke-width="48"
+ stroke-linejoin="bevel"/>
+<path d="M413 275 V490 M413 275 L612 500 M612 275 V490"
+ fill="none" stroke="#fff" stroke-width="4" opacity=".85"/>
+
+<!-- SPARKS -->
+<g fill="#f4d7ff">
+ <circle cx="760" cy="280" r="6" filter="url(#blur8)"/>
+ <circle cx="760" cy="280" r="3"/>
+ <circle cx="270" cy="500" r="4"/>
+ <circle cx="690" cy="190" r="3"/>
+ <circle cx="350" cy="180" r="3"/>
+</g>
+
+<!-- NEXORA WORDMARK -->
+<text x="512" y="760" text-anchor="middle"
+ font-family="Arial,sans-serif" font-size="92"
+ font-weight="bold" letter-spacing="15"
+ fill="#170d2b" stroke="#170d2b" stroke-width="10">
+ NEXORA
+</text>
+<text x="512" y="754" text-anchor="middle"
+ font-family="Arial,sans-serif" font-size="92"
+ font-weight="bold" letter-spacing="15"
+ fill="url(#wordMetal)" stroke="#a47bdc" stroke-width="1">
+ NEXORA
+</text>
+
+<path d="M275 790 H749" stroke="#a84aff" stroke-width="2"/>
+
+<text x="512" y="835" text-anchor="middle"
+ font-family="Arial,sans-serif" font-size="24"
+ letter-spacing="4" fill="#d9c8f5">
+ YOUR PERSONAL INTELLIGENCE SYSTEM
+</text>
+</svg>
