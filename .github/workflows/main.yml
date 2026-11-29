@@ -36,13 +36,15 @@ jobs:
       - name: Sync Android
         run: npx cap sync android
         
-   - name: Build APK
-   working-directory: android
-  run: chmod +x gradlew && ./gradlew assembleDebug   
 
-  - name: Get Android SHA-1
-  working-directory: android
-  run: chmod +x gradlew && ./gradlew signingReport
+        - name: Build APK
+          working-directory: android
+          run: chmod +x gradlew && ./gradlew assembleDebug
+
+        - name: Get Android SHA-1
+          working-directory: android
+          run: chmod +x gradlew && ./gradlew signingReport
+
     
       - name: Upload NEXORA APK
         uses: actions/upload-artifact@v4
