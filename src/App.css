@@ -4530,3 +4530,1224 @@ button {
     white-space: nowrap;
   }
 }
+
+/* NEXORA PREMIUM SETTINGS */
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-bottom: 35px;
+}
+
+.settings-heading {
+  margin-bottom: 4px;
+}
+
+.settings-heading h1 {
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  margin: 10px 0 7px;
+}
+
+.settings-heading p,
+.settings-card-heading p {
+  color: var(--text-secondary, #9993b5);
+  font-size: 13px;
+  margin: 0;
+}
+
+.settings-card {
+  background: linear-gradient(145deg, rgba(30, 23, 52, 0.92), rgba(18, 16, 32, 0.96));
+  border: 1px solid rgba(164, 116, 255, 0.16);
+  border-radius: 18px;
+  padding: 21px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.13);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.settings-card:hover {
+  border-color: rgba(164, 116, 255, 0.35);
+}
+
+.settings-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 21px;
+}
+
+.settings-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #c4a2ff;
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(164, 116, 255, 0.17);
+}
+
+.settings-card-heading h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 5px;
+  color: #f4efff;
+}
+
+.settings-profile,
+.settings-option,
+.settings-membership-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.settings-profile {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.settings-avatar {
+  width: 49px;
+  height: 49px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #d6baff;
+  background: linear-gradient(135deg, #7440c8, #34205f);
+}
+
+.settings-profile-info,
+.settings-option > div,
+.settings-membership-content > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-profile-info strong,
+.settings-option strong,
+.settings-membership-content strong {
+  color: #f5f0ff;
+  font-size: 14px;
+}
+
+.settings-profile-info span,
+.settings-option span,
+.settings-membership-content span {
+  color: #9690aa;
+  font-size: 12px;
+}
+
+.settings-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 13px;
+  border: 1px solid rgba(165, 122, 255, 0.3);
+  border-radius: 10px;
+  background: rgba(139, 92, 246, 0.13);
+  color: #d5baff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.settings-action:hover,
+.settings-full-action:hover {
+  background: rgba(139, 92, 246, 0.25);
+}
+
+.settings-option {
+  padding: 15px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+.settings-active,
+.settings-muted {
+  font-size: 10px !important;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+}
+
+.settings-active {
+  color: #a98aff !important;
+}
+
+.settings-muted {
+  color: #8c849f !important;
+}
+
+.settings-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.settings-stat {
+  padding: 16px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.settings-stat span {
+  color: #9991ae;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.settings-stat strong {
+  color: #d7c1ff;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.settings-stat small {
+  font-size: 10px;
+  color: #9991ae;
+  font-weight: 500;
+}
+
+.settings-full-action {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px;
+  margin-top: 15px;
+  border: 1px solid rgba(165, 122, 255, 0.24);
+  border-radius: 11px;
+  color: #d8c3ff;
+  background: rgba(139, 92, 246, 0.12);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.settings-membership {
+  border-color: rgba(174, 129, 255, 0.3);
+  background: linear-gradient(135deg, rgba(62, 38, 102, 0.55), rgba(18, 16, 32, 0.96));
+}
+
+.settings-membership-content {
+  padding: 15px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+@media (max-width: 600px) {
+  .settings-card {
+    padding: 16px;
+    border-radius: 15px;
+  }
+
+  .settings-profile {
+    flex-wrap: wrap;
+  }
+
+  .settings-profile .settings-action {
+    width: 100%;
+  }
+
+  .settings-stats {
+    gap: 7px;
+  }
+
+  .settings-stat {
+    padding: 12px 9px;
+  }
+
+  .settings-stat strong {
+    font-size: 19px;
+  }
+}
+
+/* ===== NEXORA SETTINGS - FINAL UI FIX ===== */
+
+.settings-page {
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 18px !important;
+  padding: 24px !important;
+  color: #f5f1ff !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+}
+
+.settings-page * {
+  box-sizing: border-box !important;
+}
+
+.settings-page h1,
+.settings-page h2,
+.settings-page strong {
+  color: #f5f1ff !important;
+  text-align: left !important;
+}
+
+.settings-page p {
+  color: #aaa2c0 !important;
+  text-align: left !important;
+}
+
+.settings-page .settings-heading {
+  width: 100% !important;
+  margin-bottom: 8px !important;
+}
+
+.settings-page .settings-heading h1 {
+  font-size: 34px !important;
+  font-weight: 800 !important;
+  margin: 10px 0 !important;
+}
+
+.settings-page .settings-card {
+  width: 100% !important;
+  display: block !important;
+  padding: 22px !important;
+  border: 1px solid rgba(168, 125, 255, .22) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #201735, #151020) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .2) !important;
+}
+
+.settings-page .settings-card-heading {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+  margin-bottom: 20px !important;
+}
+
+.settings-page .settings-card-heading h2 {
+  font-size: 16px !important;
+  margin: 0 0 5px !important;
+  font-weight: 750 !important;
+}
+
+.settings-page .settings-icon {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 13px !important;
+  color: #c9aaff !important;
+  background: rgba(139, 92, 246, .18) !important;
+}
+
+.settings-page .settings-profile {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+  padding: 16px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, .045) !important;
+}
+
+.settings-page .settings-avatar {
+  width: 50px !important;
+  height: 50px !important;
+  min-width: 50px !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #8b5cf6, #512c91) !important;
+  color: white !important;
+}
+
+.settings-page .settings-profile-info,
+.settings-page .settings-option > div,
+.settings-page .settings-membership-content > div {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  gap: 6px !important;
+}
+
+.settings-page .settings-profile-info span,
+.settings-page .settings-option > div span,
+.settings-page .settings-membership-content > div span {
+  color: #aaa2c0 !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+
+.settings-page .settings-action {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  padding: 11px 15px !important;
+  border: 1px solid #7952bd !important;
+  border-radius: 10px !important;
+  background: #38245b !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+.settings-page .settings-option,
+.settings-page .settings-membership-content {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 15px 0 !important;
+  border-top: 1px solid rgba(255,255,255,.08) !important;
+}
+
+.settings-page .settings-active,
+.settings-page .settings-muted {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .7px !important;
+  white-space: nowrap !important;
+}
+
+.settings-page .settings-active {
+  color: #b99aff !important;
+}
+
+.settings-page .settings-muted {
+  color: #9990ac !important;
+}
+
+.settings-page .settings-stats {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+.settings-page .settings-stat {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  padding: 15px !important;
+  border-radius: 13px !important;
+  background: rgba(255,255,255,.045) !important;
+  border: 1px solid rgba(255,255,255,.07) !important;
+}
+
+.settings-page .settings-stat span {
+  color: #aaa2c0 !important;
+  font-size: 10px !important;
+}
+
+.settings-page .settings-stat strong {
+  font-size: 24px !important;
+  color: #d3baff !important;
+}
+
+.settings-page .settings-full-action {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  padding: 13px !important;
+  margin-top: 15px !important;
+  border: 1px solid #7952bd !important;
+  border-radius: 11px !important;
+  background: #38245b !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+@media(max-width: 600px) {
+  .settings-page {
+    padding: 14px !important;
+    gap: 14px !important;
+  }
+
+  .settings-page .settings-card {
+    padding: 16px !important;
+  }
+
+  .settings-page .settings-profile {
+    flex-wrap: wrap !important;
+  }
+
+  .settings-page .settings-profile .settings-action {
+    width: 100% !important;
+  }
+
+  .settings-page .settings-stats {
+    gap: 7px !important;
+  }
+
+  .settings-page .settings-stat {
+    padding: 10px !important;
+  }
+}
+.settings-option-button {
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: none;
+}
+/* NEXORA LIGHT THEME */
+.light-theme body {
+  background: #f4f2fa;
+  color: #211b35;
+}
+
+.light-theme .app-container {
+  background: #f4f2fa;
+  color: #211b35;
+}
+
+.light-theme .settings-page {
+  color: #211b35;
+}
+
+.light-theme .settings-option {
+  background: #ffffff;
+  border-color: #e5def2;
+  color: #211b35;
+}
+
+.light-theme .settings-option strong {
+  color: #211b35;
+}
+
+.light-theme .settings-option span {
+  color: #716987;
+}
+/* DARK THEME TOGGLE BUTTON */
+.settings-option-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 18px;
+  border: 1px solid rgba(160, 120, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.settings-option-button:hover {
+  border-color: rgba(160, 120, 255, 0.55);
+  background: rgba(145, 90, 255, 0.09);
+}
+
+.settings-option-button:active {
+  transform: scale(0.98);
+}
+
+.settings-option-button strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.settings-option-button span {
+  font-size: 12px;
+}
+
+.settings-active {
+  color: #a78bfa !important;
+  font-weight: 800;
+}
+
+.settings-muted {
+  color: #999 !important;
+  font-weight: 700;
+}
+
+/* =================================
+   NEXORA COMPLETE LIGHT MODE
+================================= */
+
+html.light-theme,
+html.light-theme body {
+  background: #f4f1fb !important;
+  color: #211936 !important;
+}
+
+.light-theme .app-shell {
+  background: #f4f1fb !important;
+  color: #211936 !important;
+}
+
+/* Main content */
+.light-theme main,
+.light-theme .main-content,
+.light-theme .home-page,
+.light-theme .content-area {
+  background-color: #f4f1fb;
+  color: #211936;
+}
+
+/* Navigation */
+.light-theme header,
+.light-theme .topbar,
+.light-theme .top-nav,
+.light-theme .navbar,
+.light-theme .app-header {
+  background: #ffffff !important;
+  border-color: #e5def2 !important;
+  color: #211936 !important;
+}
+
+.light-theme header *,
+.light-theme .topbar *,
+.light-theme .top-nav *,
+.light-theme .navbar *,
+.light-theme .app-header * {
+  color: #302344;
+}
+
+/* Headings and text */
+.light-theme .app-shell h1,
+.light-theme .app-shell h2,
+.light-theme .app-shell h3 {
+  color: #241936;
+}
+
+.light-theme .app-shell p,
+.light-theme .app-shell label {
+  color: #716783;
+}
+
+/* Inputs */
+.light-theme input,
+.light-theme textarea,
+.light-theme select {
+  background: #ffffff !important;
+  color: #211936 !important;
+  border-color: #ded5ed !important;
+}
+
+/* Settings cards */
+.light-theme .settings-card,
+.light-theme .settings-option {
+  background: #ffffff !important;
+  border-color: #e5def2 !important;
+  color: #211936 !important;
+}
+
+.light-theme .settings-card strong,
+.light-theme .settings-option strong {
+  color: #211936 !important;
+}
+
+.light-theme .settings-card span,
+.light-theme .settings-option span {
+  color: #716783;
+}
+
+/* Keep premium purple cards dark */
+.light-theme .shadow-system-card,
+.light-theme .shadow-card,
+.light-theme .level-card {
+  background: #160d2d;
+  color: #ffffff;
+}
+
+.light-theme .shadow-system-card *,
+.light-theme .shadow-card *,
+.light-theme .level-card * {
+  color: inherit;
+}
+
+/* Smooth transition */
+.light-theme .app-shell,
+.light-theme header,
+.light-theme main,
+.light-theme .settings-card,
+.light-theme .settings-option {
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+/* =====================================
+   NEXORA — PREMIUM LAVENDER LIGHT MODE
+===================================== */
+
+.light-theme,
+.light-theme body {
+  background:
+    radial-gradient(ellipse at 15% 10%, #e6d8ff 0%, transparent 40%),
+    radial-gradient(ellipse at 85% 65%, #ddd4ff 0%, transparent 42%),
+    linear-gradient(135deg, #f3efff, #eae4fa 55%, #f5efff) !important;
+  color: #281747 !important;
+}
+
+.light-theme .app-shell {
+  background: transparent !important;
+  color: #281747 !important;
+}
+
+/* Premium navigation — keep dark purple identity */
+.light-theme header,
+.light-theme .topbar,
+.light-theme .top-nav,
+.light-theme .navbar,
+.light-theme .app-header {
+  background: linear-gradient(110deg, #211039, #302052) !important;
+  border-bottom: 1px solid rgba(190, 150, 255, 0.35) !important;
+  color: #ffffff !important;
+}
+
+/* Main backgrounds */
+.light-theme main,
+.light-theme .main-content,
+.light-theme .home-page,
+.light-theme .content-area {
+  background: transparent !important;
+  color: #281747 !important;
+}
+
+/* Headings */
+.light-theme .app-shell h1,
+.light-theme .app-shell h2,
+.light-theme .app-shell h3 {
+  color: #291747 !important;
+}
+
+/* Supporting text */
+.light-theme .app-shell p,
+.light-theme .app-shell label {
+  color: #76658f;
+}
+
+/* Cards — lavender glass */
+.light-theme .settings-card,
+.light-theme .settings-option,
+.light-theme .feature-card,
+.light-theme .dashboard-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,0.78),
+    rgba(235,225,255,0.88)
+  ) !important;
+  border: 1px solid rgba(155,115,220,0.22) !important;
+  box-shadow: 0 8px 28px rgba(75,40,125,0.07);
+  color: #291747 !important;
+  backdrop-filter: blur(14px);
+}
+
+.light-theme .settings-card strong,
+.light-theme .settings-option strong {
+  color: #291747 !important;
+}
+
+.light-theme .settings-card span,
+.light-theme .settings-option span {
+  color: #806b9e;
+}
+
+/* Buttons */
+.light-theme .settings-option-button:hover {
+  background: linear-gradient(110deg, #eee4ff, #e4d5ff) !important;
+  border-color: #a77ae8 !important;
+}
+
+/* Inputs */
+.light-theme input,
+.light-theme textarea,
+.light-theme select {
+  background: rgba(255,255,255,0.75) !important;
+  border: 1px solid #d8c6f3 !important;
+  color: #291747 !important;
+}
+
+/* Keep Shadow System premium dark */
+.light-theme .shadow-system-card,
+.light-theme .shadow-card,
+.light-theme .level-card {
+  background: linear-gradient(145deg, #160d2d, #32145d) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(177,125,255,0.35);
+}
+
+.light-theme .shadow-system-card *,
+.light-theme .shadow-card *,
+.light-theme .level-card * {
+  color: inherit;
+}
+
+/* Smooth theme transition */
+.light-theme .app-shell,
+.light-theme .settings-card,
+.light-theme .settings-option {
+  transition: all 0.3s ease;
+}
+
+/* ==========================================
+   NEXORA — PREMIUM PURPLE LAVENDER LIGHT MODE
+========================================== */
+
+.light-theme body {
+  background: #e9e1f7 !important;
+}
+
+.light-theme .app-shell {
+  background:
+    radial-gradient(ellipse at 80% 5%, #e5d7ff 0%, transparent 40%),
+    linear-gradient(135deg, #eee8fa, #e6def4) !important;
+  color: #281943 !important;
+}
+
+/* SIDEBAR */
+.light-theme .sidebar {
+  background: linear-gradient(180deg, #211238, #30204c) !important;
+  border-right: 1px solid rgba(185, 145, 255, 0.2);
+}
+
+/* MAIN AREA */
+.light-theme .main-area {
+  background: transparent !important;
+}
+
+.light-theme .topbar {
+  background: rgba(245, 240, 255, 0.82) !important;
+  border-bottom: 1px solid #d9cbed !important;
+  color: #291a43 !important;
+  backdrop-filter: blur(18px);
+}
+
+.light-theme .breadcrumb {
+  color: #76648e !important;
+}
+
+.light-theme .breadcrumb strong {
+  color: #291a43 !important;
+}
+
+/* WELCOME */
+.light-theme .welcome-row h1,
+.light-theme .section-heading h2 {
+  color: #291943 !important;
+}
+
+.light-theme .welcome-row p {
+  color: #76658f !important;
+}
+
+.light-theme .date-chip {
+  background: #e4d8f7 !important;
+  color: #65438e !important;
+  border: 1px solid #d3c1ed;
+}
+
+/* HERO — retain NEXORA identity */
+.light-theme .hero-card {
+  border: 1px solid rgba(190, 145, 255, 0.3);
+  box-shadow: 0 15px 40px rgba(45, 20, 75, 0.15);
+}
+
+/* WELCOME PANEL */
+.light-theme .welcome-panel {
+  background: linear-gradient(135deg, #39245b, #51347b) !important;
+  border: 1px solid rgba(190, 145, 255, 0.35);
+  color: #fff !important;
+}
+
+.light-theme .welcome-panel * {
+  color: #fff;
+}
+
+/* STATS */
+.light-theme .stat-card,
+.light-theme .feature-card {
+  background: linear-gradient(145deg, #fffaff, #e9e0f7) !important;
+  border: 1px solid #d9c9ed !important;
+  color: #2c1c46 !important;
+  box-shadow: 0 7px 22px rgba(70, 40, 105, 0.07);
+}
+
+.light-theme .stat-card span,
+.light-theme .feature-card span {
+  color: #78668f !important;
+}
+
+.light-theme .stat-card strong,
+.light-theme .feature-card strong {
+  color: #2c1c46 !important;
+}
+
+.light-theme .stat-card:hover,
+.light-theme .feature-card:hover {
+  background: linear-gradient(145deg, #f4edff, #dfd0f5) !important;
+  border-color: #ad8bdb !important;
+}
+
+/* REWARD + BOTTOM PROMPT */
+.light-theme .reward-strip,
+.light-theme .bottom-prompt {
+  background: linear-gradient(120deg, #e3d6f5, #f4edff) !important;
+  border: 1px solid #d4c2eb !important;
+  color: #2c1c46 !important;
+}
+
+.light-theme .reward-strip *,
+.light-theme .bottom-prompt * {
+  color: #382451;
+}
+
+/* SUBPAGES + SETTINGS */
+.light-theme .subpage,
+.light-theme .feature-panel {
+  color: #291943;
+}
+
+.light-theme .settings-card,
+.light-theme .settings-option {
+  background: linear-gradient(145deg, #fffaff, #e9e0f7) !important;
+  border: 1px solid #d9c9ed !important;
+  color: #291943 !important;
+}
+
+.light-theme .settings-card strong,
+.light-theme .settings-option strong {
+  color: #291943 !important;
+}
+
+.light-theme .settings-card span,
+.light-theme .settings-option span {
+  color: #76648e;
+}
+
+/* INPUTS */
+.light-theme input,
+.light-theme textarea,
+.light-theme select {
+  background: #fdfaff !important;
+  color: #291943 !important;
+  border: 1px solid #d5c5e9 !important;
+}
+
+/* FOOTER */
+.light-theme .footer {
+  color: #806d98 !important;
+  border-color: #d8c9eb;
+}
+
+/* SMOOTH TRANSITIONS */
+.light-theme .stat-card,
+.light-theme .feature-card,
+.light-theme .welcome-panel,
+.light-theme .reward-strip,
+.light-theme .bottom-prompt,
+.light-theme .topbar {
+  transition: all 0.25s ease;
+}
+
+/* =========================================
+   NEXORA — FINAL SHADOW LIGHT THEME
+========================================= */
+
+html.light-theme,
+html.light-theme body {
+  background: #e8e1f2 !important;
+  color: #281b3d !important;
+}
+
+html.light-theme .app-shell {
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(177, 143, 230, .24), transparent 42%),
+    linear-gradient(135deg, #eee9f7, #e4dced) !important;
+  color: #281b3d !important;
+}
+
+/* SIDEBAR */
+html.light-theme .sidebar {
+  background: linear-gradient(180deg, #211432, #302044) !important;
+  color: #ffffff !important;
+  border-right: 1px solid rgba(177, 137, 238, .22) !important;
+}
+
+html.light-theme .sidebar * {
+  color: inherit;
+}
+
+/* MAIN CONTENT */
+html.light-theme .main-area {
+  background: transparent !important;
+  color: #281b3d !important;
+}
+
+/* TOPBAR */
+html.light-theme .topbar {
+  background: rgba(244, 239, 251, .92) !important;
+  color: #281b3d !important;
+  border-bottom: 1px solid #d8cce9 !important;
+  backdrop-filter: blur(16px);
+}
+
+html.light-theme .breadcrumb {
+  color: #79688e !important;
+}
+
+html.light-theme .breadcrumb strong {
+  color: #35204f !important;
+}
+
+/* HEADINGS */
+html.light-theme .welcome-row h1,
+html.light-theme .section-heading h2,
+html.light-theme .subpage h1,
+html.light-theme .subpage h2 {
+  color: #291a40 !important;
+}
+
+html.light-theme .welcome-row p,
+html.light-theme .section-heading p {
+  color: #756487 !important;
+}
+
+/* DATE CHIP */
+html.light-theme .date-chip {
+  background: #ded1ef !important;
+  color: #553779 !important;
+  border: 1px solid #cdb9e8 !important;
+}
+
+/* SHADOW HERO — KEEP DARK IDENTITY */
+html.light-theme .hero-card {
+  background: linear-gradient(125deg, #171020, #35204e) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(173, 130, 240, .4) !important;
+  box-shadow: 0 14px 35px rgba(47, 25, 73, .2) !important;
+}
+
+/* WELCOME PANEL */
+html.light-theme .welcome-panel {
+  background: linear-gradient(125deg, #3b2458, #56377b) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(180, 145, 240, .3) !important;
+}
+
+html.light-theme .welcome-panel * {
+  color: #ffffff !important;
+}
+
+/* STAT AND FEATURE CARDS */
+html.light-theme .stat-card,
+html.light-theme .feature-card {
+  background: linear-gradient(145deg, #faf7ff, #e9e0f5) !important;
+  color: #302044 !important;
+  border: 1px solid #d7c7e9 !important;
+  box-shadow: 0 7px 22px rgba(54, 32, 80, .08) !important;
+}
+
+html.light-theme .stat-card strong,
+html.light-theme .feature-card strong {
+  color: #302044 !important;
+}
+
+html.light-theme .stat-card span,
+html.light-theme .feature-card span {
+  color: #78678c !important;
+}
+
+html.light-theme .stat-card:hover,
+html.light-theme .feature-card:hover {
+  background: #f4edff !important;
+  border-color: #aa88d4 !important;
+}
+
+/* REWARDS */
+html.light-theme .reward-strip,
+html.light-theme .bottom-prompt {
+  background: linear-gradient(120deg, #e4d8f2, #f4effb) !important;
+  color: #302044 !important;
+  border: 1px solid #d5c5e7 !important;
+}
+
+html.light-theme .reward-strip *,
+html.light-theme .bottom-prompt * {
+  color: #38234f;
+}
+
+/* SETTINGS AND SUBPAGES */
+html.light-theme .subpage,
+html.light-theme .settings-page {
+  color: #302044 !important;
+}
+
+html.light-theme .settings-card,
+html.light-theme .settings-option {
+  background: #f8f4fc !important;
+  color: #302044 !important;
+  border: 1px solid #d9cbea !important;
+}
+
+html.light-theme .settings-card strong,
+html.light-theme .settings-option strong {
+  color: #302044 !important;
+}
+
+html.light-theme .settings-card span,
+html.light-theme .settings-option span {
+  color: #78678c !important;
+}
+
+/* INPUTS */
+html.light-theme input,
+html.light-theme textarea,
+html.light-theme select {
+  background: #faf7ff !important;
+  color: #302044 !important;
+  border-color: #d3c3e7 !important;
+}
+
+html.light-theme input::placeholder,
+html.light-theme textarea::placeholder {
+  color: #9585a8 !important;
+}
+
+/* FOOTER */
+html.light-theme .footer {
+  color: #78678c !important;
+  border-color: #d8cbea !important;
+}
+
+/* SMOOTH TRANSITIONS */
+html.light-theme .stat-card,
+html.light-theme .feature-card,
+html.light-theme .settings-card,
+html.light-theme .settings-option,
+html.light-theme .topbar {
+  transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+/* NEXORA PERMANENT SHADOW SYSTEM */
+html,
+body,
+#root {
+  background: #090711;
+  color: #f5f0ff;
+}
+
+.app-shell {
+  background: #090711;
+  color: #f5f0ff;
+}
+
+.sidebar {
+  background: linear-gradient(180deg, #100b1c, #1c1030);
+}
+
+.main-area {
+  background: #090711;
+  color: #f5f0ff;
+}
+
+/* Prevent old light theme from appearing */
+html.light-theme {
+  background: #090711 !important;
+}
+
+html.light-theme body,
+html.light-theme .app-shell {
+  background: #090711 !important;
+  color: #f5f0ff !important;
+}
+
+/* =================================
+   NEXORA - PREMIUM GOOGLE LOGIN
+================================= */
+
+.login-google,
+button.login-google {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 20px;
+  margin-top: 14px;
+
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #dadce0;
+  border-radius: 14px;
+
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+.login-google:hover,
+button.login-google:hover {
+  background: #f7f8fa;
+  border-color: #a8a8a8;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+}
+
+.login-google:active,
+button.login-google:active {
+  transform: scale(0.98);
+}
+
+.login-google svg,
+button.login-google svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.login-google:disabled,
+button.login-google:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Android / Mobile */
+@media (max-width: 600px) {
+  .login-google,
+  button.login-google {
+    min-height: 54px;
+    border-radius: 13px;
+    font-size: 14px;
+  }
+}

@@ -1,5 +1,10 @@
 {
   "appId": "com.nexora.app",
   "appName": "NEXORA",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "providers": ["google.com"]
+    }
+  }
 }

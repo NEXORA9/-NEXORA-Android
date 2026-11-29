@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "672849171473",
+    "project_id": "nexora-4c00b",
+    "storage_bucket": "nexora-4c00b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:672849171473:android:6fc01fc0da00a61f1b0db0",
+        "android_client_info": {
+          "package_name": "com.nexora.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "672849171473-gej08vg2ke03iancbcg4bb02vu9s8j2u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nexora.app",
+            "certificate_hash": "849dadd37fa6c7e143b425d8754abae633ece054"
+          }
+        },
+        {
+          "client_id": "672849171473-e2cgcu44qv8jjkuclq8ukbpehg9pp2v8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDOtD_IQuYgAuuc5IJOIIKQX_bEMhrSG1c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "672849171473-e2cgcu44qv8jjkuclq8ukbpehg9pp2v8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

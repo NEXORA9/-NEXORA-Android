@@ -1,13 +1,28 @@
 
-import { useEffect,useRef,useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   Activity, ArrowUpRight, Bell, BookOpen,
   Check, ChevronRight, Clock, Crown, Flame, Gift,
   Home, Menu, MessageCircle, Pencil, Plus, Send, Settings, Sparkles,
   Target, Trophy, User, Volume2, X, Zap, Shield,
-  Camera, ImagePlus
+  Camera, ImagePlus, Info
 } from 'lucide-react'
 import './App.css'
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  onAuthStateChanged,
+  updateProfile,
+  signOut,
+  GoogleAuthProvider,
+  signInWithCredential,
+  signInWithPopup,
+  type User as FirebaseUser
+} from 'firebase/auth'
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
+
+import { auth } from './firebase'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Capacitor } from '@capacitor/core'
@@ -56,6 +71,16 @@ useEffect(() => {
   return () => clearTimeout(timer)
 }, [])
   const [page, setPage] = useState('Home')
+  const [reminderAlertsEnabled, setReminderAlertsEnabled] = useState(() => {
+    return localStorage.getItem('nexora-reminder-alerts') !== 'false'
+  })
+  
+  useEffect(() => {
+    localStorage.setItem(
+      'nexora-reminder-alerts',
+      String(reminderAlertsEnabled)
+    )
+  }, [reminderAlertsEnabled])
   const [tutorClass, setTutorClass] = useState('9')
   const [tutorCountry, setTutorCountry] = useState('International')
 const [tutorSubject, setTutorSubject] = useState('Science')
@@ -512,8 +537,8 @@ const levelProgress = (levelXp / levelRequirement) * 100
       await TextToSpeech.speak({
         text,
         lang: 'en-IN',
-        rate: 1.08,
-        pitch: 1.15,
+        rate: 0.98,
+        pitch: 1.0,
         volume: 1,
       })
     } catch (error) {
@@ -521,7 +546,6 @@ const levelProgress = (levelXp / levelRequirement) * 100
       setNotice('Voice playback failed. Check your phone text-to-speech settings.')
     }
   }
-
   
 useEffect(() => {
   const checkReminders = () => {
@@ -2160,6 +2184,195 @@ case 'Routine Maker':
 
    
 
+  
+    case 'Settings':
+      return (
+        <div className="feature-panel settings-page">
+          <div className="settings-heading">
+            <span className="eyebrow">NEXORA // CONTROL CENTER</span>
+            <h1>Settings</h1>
+            <p>Personalize your workspace and manage your account.</p>
+          </div>
+
+          {/* ACCOUNT & PROFILE */}
+          <section className="settings-card">
+            <div className="settings-card-heading">
+              <div className="settings-icon"><User size={20} /></div>
+              <div>
+                <h2>Account & Profile</h2>
+                <p>Manage your personal information</p>
+              </div>
+            </div>
+            <div className="settings-profile">
+  <div className="settings-avatar">
+    <User size={27} />
+  </div>
+
+  <div className="settings-profile-info">
+    <strong>
+      {currentUser?.displayName || 'My Workspace'}
+    </strong>
+    <span>
+      {currentUser?.email || 'Not signed in'}
+    </span>
+  </div>
+
+  {currentUser ? (
+    <button
+      className="settings-action"
+      onClick={handleLogout}
+      type="button"
+    >
+      Logout <ChevronRight size={16} />
+    </button>
+  ) : (
+    <button
+      className="settings-action"
+      onClick={() => setShowLoginScreen(true)}
+      type="button"
+    >
+      Login / Sign Up <ChevronRight size={16} />
+    </button>
+  )}
+</div>
+          </section>
+
+          {/* APPEARANCE */}
+          <section className="settings-card">
+            <div className="settings-card-heading">
+              <div className="settings-icon"><Sparkles size={20} /></div>
+              <div>
+                <h2>Appearance</h2>
+                <p>Customize your interface experience</p>
+              </div>
+            </div>
+
+            
+
+<div className="settings-option">
+  <div>
+    <strong>Interface</strong>
+    <span>Premium dark-purple experience</span>
+  </div>
+  <span className="settings-muted">DEFAULT</span>
+</div>
+</section>
+          {/* NOTIFICATIONS */}
+          <section className="settings-card">
+            <div className="settings-card-heading">
+              <div className="settings-icon"><Bell size={20} /></div>
+              <div>
+                <h2>Notifications</h2>
+                <p>Manage your reminders and alerts</p>
+              </div>
+            </div>
+
+            <div className="settings-option">
+              <div>
+                <strong>Smart Reminders</strong>
+                <span>View and manage scheduled reminders</span>
+              </div>
+              <button
+                className="settings-action"
+                onClick={() => navigate('Smart Reminder')}
+                type="button"
+              >
+                Manage <ChevronRight size={16} />
+              </button>
+            </div>
+          </section>
+
+          {/* PROGRESS */}
+          <section className="settings-card">
+            <div className="settings-card-heading">
+              <div className="settings-icon"><Trophy size={20} /></div>
+              <div>
+                <h2>Progress</h2>
+                <p>Track your growth and achievements</p>
+              </div>
+            </div>
+
+            <div className="settings-stats">
+              <div className="settings-stat">
+                <span>LEVEL</span>
+                <strong>{level}</strong>
+              </div>
+              <div className="settings-stat">
+                <span>TOTAL XP</span>
+                <strong>{xp}</strong>
+              </div>
+              <div className="settings-stat">
+                <span>STREAK</span>
+                <strong>{Number(localStorage.getItem('nexora-streak') || 0)} <small>Days</small></strong>
+              </div>
+            </div>
+
+            <button
+              className="settings-full-action"
+              onClick={() => navigate('Streaks')}
+              type="button"
+            >
+              View All Progress <ArrowUpRight size={17} />
+            </button>
+          </section>
+
+          {/* MEMBERSHIP */}
+          <section className="settings-card settings-membership">
+            <div className="settings-card-heading">
+              <div className="settings-icon"><Crown size={20} /></div>
+              <div>
+                <h2>Membership</h2>
+                <p>Your NEXORA membership</p>
+              </div>
+            </div>
+
+            <div className="settings-membership-content">
+              <div>
+                <strong>NEXORA Pro</strong>
+                <span>Explore premium features and benefits</span>
+              </div>
+              <span className="settings-muted">FREE PLAN</span>
+            </div>
+
+            <button
+              className="settings-full-action"
+              onClick={() => navigate('Nexora Pro')}
+              type="button"
+            >
+              Explore NEXORA Pro <ArrowUpRight size={17} />
+            </button>
+          </section>
+
+          {/* ABOUT & SUPPORT */}
+          <section className="settings-card">
+            <div className="settings-card-heading">
+              <div className="settings-icon"><Shield size={20} /></div>
+              <div>
+                <h2>About & Support</h2>
+                <p>Information about your NEXORA app</p>
+              </div>
+            </div>
+
+            <div className="settings-option">
+              <div>
+                <strong>App Version</strong>
+                <span>NEXORA Version 1.0.0</span>
+              </div>
+              <span className="settings-active">ONLINE</span>
+            </div>
+
+            <div className="settings-option">
+              <div>
+                <strong>Help & Support</strong>
+                <span>Get assistance with NEXORA</span>
+              </div>
+              <span className="settings-muted">SUPPORT</span>
+            </div>
+          </section>
+        </div>
+      )
+
+
       case 'More Tools':
         return (
           <div className="feature-panel">
@@ -2183,6 +2396,155 @@ case 'Routine Maker':
   const [showLoginScreen, setShowLoginScreen] = useState(false)
   const [loginMode, setLoginMode] = useState<'signin' | 'signup'>('signin')
   const [showPassword, setShowPassword] = useState(false) 
+  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null)
+const [authEmail, setAuthEmail] = useState('')
+const [authPassword, setAuthPassword] = useState('')
+const [authName, setAuthName] = useState('')
+const [authError, setAuthError] = useState('')
+const [authLoading, setAuthLoading] = useState(false)
+
+useEffect(() => {
+  const unsubscribe = onAuthStateChanged(auth, (user) => {
+    setCurrentUser(user)
+  })
+
+  return unsubscribe
+}, [])
+const handleAuthSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault()
+  setAuthError('')
+  setAuthLoading(true)
+
+  try {
+    if (loginMode === 'signup') {
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        authEmail.trim(),
+        authPassword
+      )
+
+      if (authName.trim()) {
+        await updateProfile(userCredential.user, {
+          displayName: authName.trim()
+        })
+      }
+    } else {
+      await signInWithEmailAndPassword(
+        auth,
+        authEmail.trim(),
+        authPassword
+      )
+    }
+
+    setShowLoginScreen(false)
+    setAuthPassword('')
+    setNotice(
+      loginMode === 'signup'
+        ? 'Your NEXORA account has been created!'
+        : 'Welcome back to NEXORA!'
+    )
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    console.log('FIREBASE AUTH ERROR:', error)
+
+    const messages: Record<string, string> = {
+      'auth/email-already-in-use': 'This email is already registered.',
+      'auth/invalid-email': 'Please enter a valid email address.',
+      'auth/invalid-credential': 'Incorrect email or password.',
+      'auth/weak-password': 'Password must be at least 6 characters.',
+      'auth/user-disabled': 'This account has been disabled.',
+      'auth/too-many-requests': 'Too many attempts. Please try again later.',
+      'auth/network-request-failed': 'Network error. Check your internet connection.'
+    }
+
+    setAuthError(
+      messages[code || ''] || 'Authentication failed. Please try again.'
+    )
+  } finally {
+    setAuthLoading(false)
+  }
+}
+
+
+
+const handleGoogleLogin = async () => {
+  setAuthError('')
+  setAuthLoading(true)
+
+  try {
+    let userCredential
+
+    if (Capacitor.isNativePlatform()) {
+      const result = await FirebaseAuthentication.signInWithGoogle({
+        skipNativeAuth: true
+      })
+
+      const idToken = result.credential?.idToken
+      const accessToken = result.credential?.accessToken
+
+      if (!idToken) {
+        throw new Error('Google sign-in did not return an ID token.')
+      }
+
+      const credential = GoogleAuthProvider.credential(
+        idToken,
+        accessToken
+      )
+
+      userCredential = await signInWithCredential(auth, credential)
+    } else {
+      const provider = new GoogleAuthProvider()
+      userCredential = await signInWithPopup(auth, provider)
+    }
+
+    console.log(
+      'LOGIN PROVIDERS:',
+      userCredential.user.providerData.map(p => p.providerId)
+    )
+
+    setShowLoginScreen(false)
+    setNotice('Welcome to NEXORA!')
+  } catch (error) {
+    console.error('Google login error:', error)
+
+    const authErr = error as {
+      code?: string
+      message?: string
+    }
+
+    setAuthError(
+      `${authErr.code || 'unknown'}: ${authErr.message || 'Google login failed.'}`
+    )
+  } finally {
+    setAuthLoading(false)
+  }
+}
+
+
+const handlePasswordReset = async () => {
+  setAuthError('')
+
+  if (!authEmail.trim()) {
+    setAuthError('Enter your email address first.')
+    return
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, authEmail.trim())
+    setAuthError('Password reset email sent. Check your inbox.')
+  } catch {
+    setAuthError('Could not send reset email. Check your email address.')
+  }
+}
+
+const handleLogout = async () => {
+  try {
+    await signOut(auth)
+    setNotice('You have been signed out.')
+  } catch {
+    setNotice('Could not sign out. Please try again.')
+  }
+}
 if (showSplash) {
   return (
     <div className="nexora-splash">
@@ -2215,30 +2577,54 @@ if (showLoginScreen) {
         <h1>{loginMode === 'signin' ? 'Welcome Back.' : 'Create Your Account.'}</h1>
         <p>Enter your workspace and continue your journey.</p>
 
-        <form onSubmit={e => {
-          e.preventDefault()
-          setNotice('Firebase authentication will be connected soon.')
-        }}>
-          {loginMode === 'signup' && (
-            <input type="text" placeholder="Your name" required />
-          )}
+        <form onSubmit={handleAuthSubmit}>
+        {authError && (
+  <p className="login-error">{authError}</p>
+)}
+        
+        {loginMode === 'signup' && (
+  <input
+    type="text"
+    placeholder="Your name"
+    value={authName}
+    onChange={(e) => setAuthName(e.target.value)}
+    required
+  />
+)}
+        
 
-          <input type="email" placeholder="Email address" required />
+<input
+  type="email"
+  placeholder="Email address"
+  value={authEmail}
+  onChange={(e) => setAuthEmail(e.target.value)}
+  required
+/>
 
-          <div className="login-password">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              placeholder="Password"
-              required
-              minLength={6}
-            />
-            <button type="button" onClick={() => setShowPassword(!showPassword)}>
-              {showPassword ? 'HIDE' : 'SHOW'}
-            </button>
-          </div>
+<div className="login-password">
+<input
+  type={showPassword ? 'text' : 'password'}
+  placeholder="Password"
+  value={authPassword}
+  onChange={(e) => setAuthPassword(e.target.value)}
+  required
+  minLength={6}
+/>
+<button type="button" onClick={() => setShowPassword(!showPassword)}>
+  {showPassword ? 'HIDE' : 'SHOW'}
+</button>
+</div>
 
-          <button type="submit" className="primary-button login-submit">
-            {loginMode === 'signin' ? 'SIGN IN' : 'CREATE ACCOUNT'}
+<button
+  type="submit"
+  className="primary-button login-submit"
+  disabled={authLoading}
+>
+          {authLoading
+  ? 'PLEASE WAIT...'
+  : loginMode === 'signin'
+    ? 'SIGN IN'
+    : 'CREATE ACCOUNT'}
           </button>
         </form>
 
@@ -2246,7 +2632,7 @@ if (showLoginScreen) {
 
         <button
   className="secondary-button login-google"
-  onClick={() => setNotice('Google Authentication will be connected soon.')}
+  onClick={handleGoogleLogin}
 >
   <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
     <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/>
@@ -2322,18 +2708,27 @@ return (
             <span>Explore Nexora Pro</span>
             <button onClick={() => navigate('Nexora Pro')}>Explore Pro <ArrowUpRight size={14} /></button>
           </div>
-          <button className="nav-item" onClick={() => setNotice('Settings are coming soon.')}><Settings size={18} /> Settings</button>
-          <button
+          <button className="nav-item" onClick={() => navigate('Settings')}>
+  <Settings size={18} /> Settings
+</button>
+<button
   className="profile-row"
-  onClick={() => setShowLoginScreen(true)}
+  onClick={() => {
+    if (!currentUser) setShowLoginScreen(true)
+    else navigate('Settings')
+  }}
   type="button"
 >
   <div className="profile-avatar">
     <User size={18} />
   </div>
   <div>
-    <strong>My Workspace</strong>
-    <span>Sign in or create account</span>
+    <strong>
+      {currentUser?.displayName || 'My Workspace'}
+    </strong>
+    <span>
+      {currentUser?.email || 'Sign in or create account'}
+    </span>
   </div>
   <ChevronRight size={16} />
 </button>
@@ -2351,12 +2746,19 @@ return (
             <button className="icon-button" onClick={() => navigate('Smart Reminder')} aria-label="Notifications"><Bell size={19} /></button>
             <button
   className="top-avatar login-logo-button"
-  onClick={() => setShowLoginScreen(true)}
+  onClick={() => {
+    if (!currentUser) setShowLoginScreen(true)
+    else navigate('Settings')
+  }}
   type="button"
-  title="Login or Sign Up"
+  title={currentUser ? currentUser.email || 'My Account' : 'Login or Sign Up'}
 >
   <img src="/nexora-logo.svg" alt="NEXORA" className="nexora-top-logo" />
-  <span>LOGIN / SIGN UP</span>
+  <span>
+    {currentUser
+      ? (currentUser.displayName || currentUser.email || 'MY ACCOUNT')
+      : 'LOGIN / SIGN UP'}
+  </span>
 </button>
           </div>
         </header>
