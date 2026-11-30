@@ -13,13 +13,15 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   onAuthStateChanged,
+  getRedirectResult,
+  signInWithRedirect,
   updateProfile,
   signOut,
   GoogleAuthProvider,
   signInWithCredential,
-  signInWithPopup,
   type User as FirebaseUser
 } from 'firebase/auth'
+
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
 
 import { auth } from './firebase'
@@ -624,9 +626,9 @@ const stopReminderVoice = () => {
   activeReminderIds.current = []
 
   setSpeakingReminderIds([])
-  setReminders(prev => prev.filter(item => !ids.includes(item.id)))
+  
 
-  setNotice('Reminder stopped and deleted.')
+  setNotice('Reminder voice stopped.')
 }
   useEffect(() => {
     let active = true
@@ -902,8 +904,15 @@ setRoutineTasks(remainingTasks)
         }))
         .sort((a, b) => a.time.localeCompare(b.time))
   
-      setRoutineTasks(sorted)
-      setNotice('Your AI routine has been generated!')
+        setRoutineTasks(sorted)
+
+        if (Capacitor.isNativePlatform()) {
+          for (const task of sorted) {
+            await scheduleRoutineNotification(task)
+          }
+        }
+        
+        setNotice('Your AI routine has been generated!')
     } catch (error) {
       setNotice(
         error instanceof Error
@@ -956,118 +965,85 @@ setRoutineTasks(remainingTasks)
       setLoading(false)
     }
   }
-  const requestReminderPermission = async () => {
+  const requestReminderPermission = async (): Promise<boolean> => {
     try {
+      if (!Capacitor.isNativePlatform()) return false
+  
       const permission = await LocalNotifications.checkPermissions()
   
-      if (permission.display === 'granted') {
-        return true
+      if (permission.display !== 'granted') {
+        const result = await LocalNotifications.requestPermissions()
+  
+        if (result.display !== 'granted') {
+          setNotice('Please allow notifications for NEXORA.')
+          return false
+        }
       }
   
-      const result = await LocalNotifications.requestPermissions()
+      const exactStatus =
+        await LocalNotifications.checkExactNotificationSetting()
   
-      return result.display === 'granted'
+      console.log('EXACT ALARM STATUS:', exactStatus)
+  
+      if (exactStatus.exactAlarm !== true) {
+        setNotice('Please enable Alarms & reminders for NEXORA.')
+        await LocalNotifications.changeExactNotificationSetting()
+        return false
+      }
+  
+      return true
     } catch (error) {
       console.error('Notification permission error:', error)
+      setNotice('Could not verify notification permissions.')
       return false
     }
   }
-  const scheduleReminderNotification = async (reminder: Reminder) => {
-    try {
-      if (reminder.done) return
-  
-      const hasPermission = await requestReminderPermission()
-  
-      if (!hasPermission) {
-        setNotice('Please allow notifications for NEXORA.')
-        return
-      }
-  
-      const [hours, minutes] = reminder.time.split(':').map(Number)
-      const exactStatus =
-      await LocalNotifications.checkExactNotificationSetting()
-    
-    console.log('EXACT ALARM STATUS:', exactStatus)
-    
-    const scheduleResult = await LocalNotifications.schedule({
+  const getReminderNotificationId = (id: number) =>
+  Math.abs(id % 1000000000) || 1
+
+const getRoutineNotificationId = (id: number) =>
+  1000000000 + (Math.abs(id) % 1000000000)
+
+const scheduleReminderNotification = async (reminder: Reminder) => {
+  try {
+    if (reminder.done) return
+    if (!Capacitor.isNativePlatform()) return
+
+    const hasPermission = await requestReminderPermission()
+    if (!hasPermission) return
+
+    const [hours, minutes] = reminder.time.split(':').map(Number)
+
+    const result = await LocalNotifications.schedule({
       notifications: [
         {
-          id: Math.abs(reminder.id % 2147483647) || 1,
+          id: getReminderNotificationId(reminder.id),
           title: 'NEXORA Reminder',
           body: reminder.title,
           schedule: {
             on: {
               hour: hours,
               minute: minutes
-            }
+            },
+            allowWhileIdle: true
           }
         }
       ]
     })
-    
-    console.log('REMINDER SCHEDULE RESULT:', scheduleResult)
-    
-    const pending = await LocalNotifications.getPending()
-    console.log('PENDING REMINDERS:', pending)
-    } catch (error) {
-      console.error('Reminder scheduling error:', error)
-      setNotice('Could not schedule notification.')
-    }
-  }
 
-  const cancelReminderNotification = async (id: number) => {
-    try {
-      await LocalNotifications.cancel({
-        notifications: [
-          {
-            id: Math.abs(id % 2147483647) || 1
-          }
-        ]
-      })
-    } catch (error) {
-      console.error('Reminder cancel error:', error)
-    }
+    console.log('REMINDER SCHEDULE RESULT:', result)
+    console.log('PENDING REMINDERS:', await LocalNotifications.getPending())
+  } catch (error) {
+    console.error('Reminder scheduling error:', error)
+    setNotice('Could not schedule notification.')
   }
-  
-  const getRoutineNotificationId = (id: number) =>
-    1000000000 + (Math.abs(id) % 1000000000)
-  
-  const scheduleRoutineNotification = async (task: RoutineTask) => {
-    try {
-      const hasPermission = await requestReminderPermission()
-      if (!hasPermission) return
-  
-      const [hours, minutes] = task.time.split(':').map(Number)
-  
-      await LocalNotifications.schedule({
-        notifications: [
-          {
-            id: getRoutineNotificationId(task.id),
-            title: 'NEXORA Routine',
-            body: task.title,
-            schedule: {
-              on: {
-                hour: hours,
-                minute: minutes
-              }
-            }
-          }
-        ]
-      })
-    } catch (error) {
-      console.error('Routine notification error:', error)
-    }
-  }
-  
-  const cancelRoutineNotification = async (id: number) => {
-    try {
-      await LocalNotifications.cancel({
-        notifications: [
-          {
-            id: getRoutineNotificationId(id)
-          }
-        ]
-      })
+}
+
+const cancelReminderNotification = async (id: number) => {
+  try {
+    await LocalNotifications.cancel({
+      notifications: [{ id: getReminderNotificationId(id) }]
+    })
     } catch (error) {
       console.error('Routine notification cancel error:', error)
     }
@@ -1587,17 +1563,69 @@ setRoutineTasks(remainingTasks)
               <div className="reminder-form">
                 <input value={newReminder} onChange={e => setNewReminder(e.target.value)} placeholder="What do you need to remember?" />
                 <div className="time-input-group">
+                <div className="custom-time-picker">
   <label>Select Time</label>
-  <input
-    type="time"
-    value={reminderTime}
-    onChange={e => setReminderTime(e.target.value)}
-  />
-  <span>
-    {reminderTime
-      ? Number(reminderTime.split(':')[0]) < 12 ? 'AM' : 'PM'
-      : ''}
-  </span>
+
+  <div className="time-picker-row">
+    <select
+      value={String(
+        (Number(reminderTime.split(':')[0]) % 12) || 12
+      )}
+      onChange={e => {
+        const selectedHour = Number(e.target.value)
+        const currentHour = Number(reminderTime.split(':')[0])
+        const isPM = currentHour >= 12
+
+        const hour24 =
+          (selectedHour % 12) + (isPM ? 12 : 0)
+
+        const minutes = reminderTime.split(':')[1]
+
+        setReminderTime(
+          `${String(hour24).padStart(2, '0')}:${minutes}`
+        )
+      }}
+    >
+      {Array.from({ length: 12 }, (_, i) => (
+        <option key={i + 1} value={i + 1}>
+          {String(i + 1).padStart(2, '0')}
+        </option>
+      ))}
+    </select>
+
+    <span>:</span>
+
+    <select
+      value={reminderTime.split(':')[1]}
+      onChange={e => {
+        const hour = reminderTime.split(':')[0]
+        setReminderTime(`${hour}:${e.target.value}`)
+      }}
+    >
+      {Array.from({ length: 60 }, (_, i) => (
+        <option key={i} value={String(i).padStart(2, '0')}>
+          {String(i).padStart(2, '0')}
+        </option>
+      ))}
+    </select>
+
+    <select
+      value={Number(reminderTime.split(':')[0]) >= 12 ? 'PM' : 'AM'}
+      onChange={e => {
+        const [hour, minutes] = reminderTime.split(':')
+        let h = Number(hour) % 12
+
+        if (e.target.value === 'PM') h += 12
+
+        setReminderTime(
+          `${String(h).padStart(2, '0')}:${minutes}`
+        )
+      }}
+    >
+      <option value="AM">AM</option>
+      <option value="PM">PM</option>
+    </select>
+  </div>
 </div>
                 <button className="primary-button" onClick={addReminder}>
   {editingReminderId !== null ? 'Update reminder' : 'Save reminder'}
@@ -1605,15 +1633,18 @@ setRoutineTasks(remainingTasks)
 <button
   className="icon-button"
   onClick={async () => {
-    await cancelReminderNotification(Number(editingReminderId))
+    if (editingReminderId !== null) {
+      await cancelReminderNotification(editingReminderId)
+    }
     setEditingReminderId(null)
     setNewReminder('')
     setReminderTime('18:00')
     setShowReminderForm(false)
   }}
 >
-  Cancel
+Cancel
 </button>
+              </div>
               </div>
             )}
             {reminders.length === 0 ? (
@@ -2419,6 +2450,21 @@ useEffect(() => {
 
   return unsubscribe
 }, [])
+useEffect(() => {
+  if (Capacitor.isNativePlatform()) return
+
+  getRedirectResult(auth)
+    .then(result => {
+      if (result?.user) {
+        setShowLoginScreen(false)
+        setNotice('Welcome to NEXORA!')
+      }
+    })
+    .catch(error => {
+      console.error('Google redirect error:', error)
+      setAuthError('Google sign-in failed. Please try again.')
+    })
+}, [])
 const handleAuthSubmit = async (e: FormEvent<HTMLFormElement>) => {
   e.preventDefault()
   setAuthError('')
@@ -2475,14 +2521,11 @@ const handleAuthSubmit = async (e: FormEvent<HTMLFormElement>) => {
 }
 
 
-
 const handleGoogleLogin = async () => {
   setAuthError('')
   setAuthLoading(true)
 
   try {
-    let userCredential
-
     if (Capacitor.isNativePlatform()) {
       const result = await FirebaseAuthentication.signInWithGoogle({
         skipNativeAuth: true
@@ -2500,31 +2543,18 @@ const handleGoogleLogin = async () => {
         accessToken
       )
 
-      userCredential = await signInWithCredential(auth, credential)
+      await signInWithCredential(auth, credential)
+      setShowLoginScreen(false)
+      setNotice('Welcome to NEXORA!')
     } else {
-      const provider = new GoogleAuthProvider()
-      userCredential = await signInWithPopup(auth, provider)
+      await signInWithRedirect(auth, new GoogleAuthProvider())
     }
-
-    console.log(
-      'LOGIN PROVIDERS:',
-      userCredential.user.providerData.map(p => p.providerId)
-    )
-
-    setShowLoginScreen(false)
-    setNotice('Welcome to NEXORA!')
   } catch (error) {
+    const authErr = error as { code?: string; message?: string }
     console.error('Google login error:', error)
-
-    const authErr = error as {
-      code?: string
-      message?: string
-    }
-
     setAuthError(
       `${authErr.code || 'unknown'}: ${authErr.message || 'Google login failed.'}`
     )
-  } finally {
     setAuthLoading(false)
   }
 }
