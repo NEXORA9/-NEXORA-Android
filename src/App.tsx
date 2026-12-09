@@ -785,33 +785,7 @@ const levelProgress = (levelXp / levelRequirement) * 100
     setProExpiresAt(expiry)
     localStorage.setItem('nexora-pro-expires-at', String(expiry))
   }
-  const activateMonthlyDevPro = () => {
-    // Temporary APK testing
-  
-    const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000
-  
-    setProExpiresAt(expiry)
-    localStorage.setItem('nexora-pro-expires-at', String(expiry))
-    setNotice('DEV TEST: Monthly Pro activated for 30 days.')
-  }
-  
-
-  const activateYearlyDevPro = () => {
-    const expiry = Date.now() + 365 * 24 * 60 * 60 * 1000
-  
-    setProExpiresAt(expiry)
-    localStorage.setItem('nexora-pro-expires-at', String(expiry))
-    setNotice('DEV TEST: Yearly Pro activated for 365 days.')
-  }
-
-  const deactivateDevPro = () => {
-    // Temporary APK testing
-
-    setProExpiresAt(0)
-    localStorage.removeItem('nexora-pro-expires-at')
-    setNotice('DEV TEST: NEXORA Pro deactivated.')
-  }
-
+ 
   const navigate = (name: string) => {
     setPage(name)
     setMenuOpen(false)
@@ -3064,23 +3038,6 @@ case 'Routine Maker':
   </button>
 )}
 
-{true && (
-  <div style={{ marginTop: '16px', display: 'grid', gap: '10px' }}>
-    <button className="primary-button" onClick={activateMonthlyDevPro}>
-      DEV TEST — MONTHLY PRO (30 DAYS)
-    </button>
-
-    <button className="primary-button" onClick={activateYearlyDevPro}>
-      DEV TEST — YEARLY PRO (365 DAYS)
-    </button>
-
-    <button className="primary-button" onClick={deactivateDevPro}>
-      DEV TEST — DEACTIVATE PRO
-    </button>
-
-    <small>Development testing only. Not a real purchase.</small>
-  </div>
-)}
 
         </div>
   
@@ -3353,15 +3310,15 @@ case 'Routine Maker':
         )
   
         await AdMob.showBanner({
-          adId: 'ca-app-pub-3940256099942544/6300978111',
+          adId: 'ca-app-pub-5666903935501459/6927388774',
           adSize: BannerAdSize.ADAPTIVE_BANNER,
           position: BannerAdPosition.BOTTOM_CENTER,
           margin: 0
         })
 
-        setNotice('AdMob test banner request completed.')
+        setNotice('AdMob banner request completed.')
       } catch (error) {
-        console.error('AdMob test banner error:', error)
+        console.error('AdMob banner error:', error)
         setNotice(`AdMob error: ${String(error)}`)
       }
     }
