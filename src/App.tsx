@@ -786,7 +786,7 @@ const levelProgress = (levelXp / levelRequirement) * 100
     localStorage.setItem('nexora-pro-expires-at', String(expiry))
   }
   const activateMonthlyDevPro = () => {
-    if (!import.meta.env.DEV) return
+    // Temporary APK testing
   
     const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000
   
@@ -797,17 +797,15 @@ const levelProgress = (levelXp / levelRequirement) * 100
   
 
   const activateYearlyDevPro = () => {
-    if (!import.meta.env.DEV) return
-
     const expiry = Date.now() + 365 * 24 * 60 * 60 * 1000
-
+  
     setProExpiresAt(expiry)
     localStorage.setItem('nexora-pro-expires-at', String(expiry))
     setNotice('DEV TEST: Yearly Pro activated for 365 days.')
   }
 
   const deactivateDevPro = () => {
-    if (!import.meta.env.DEV) return
+    // Temporary APK testing
 
     setProExpiresAt(0)
     localStorage.removeItem('nexora-pro-expires-at')
