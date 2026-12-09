@@ -3066,7 +3066,7 @@ case 'Routine Maker':
   </button>
 )}
 
-{import.meta.env.DEV && (
+{true && (
   <div style={{ marginTop: '16px', display: 'grid', gap: '10px' }}>
     <button className="primary-button" onClick={activateMonthlyDevPro}>
       DEV TEST — MONTHLY PRO (30 DAYS)
