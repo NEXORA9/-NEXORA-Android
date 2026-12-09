@@ -785,6 +785,34 @@ const levelProgress = (levelXp / levelRequirement) * 100
     setProExpiresAt(expiry)
     localStorage.setItem('nexora-pro-expires-at', String(expiry))
   }
+  const activateMonthlyDevPro = () => {
+    if (!import.meta.env.DEV) return
+  
+    const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000
+  
+    setProExpiresAt(expiry)
+    localStorage.setItem('nexora-pro-expires-at', String(expiry))
+    setNotice('DEV TEST: Monthly Pro activated for 30 days.')
+  }
+  
+
+  const activateYearlyDevPro = () => {
+    if (!import.meta.env.DEV) return
+
+    const expiry = Date.now() + 365 * 24 * 60 * 60 * 1000
+
+    setProExpiresAt(expiry)
+    localStorage.setItem('nexora-pro-expires-at', String(expiry))
+    setNotice('DEV TEST: Yearly Pro activated for 365 days.')
+  }
+
+  const deactivateDevPro = () => {
+    if (!import.meta.env.DEV) return
+
+    setProExpiresAt(0)
+    localStorage.removeItem('nexora-pro-expires-at')
+    setNotice('DEV TEST: NEXORA Pro deactivated.')
+  }
 
   const navigate = (name: string) => {
     setPage(name)
@@ -3037,6 +3065,25 @@ case 'Routine Maker':
     SUBSCRIPTION COMING SOON
   </button>
 )}
+
+{import.meta.env.DEV && (
+  <div style={{ marginTop: '16px', display: 'grid', gap: '10px' }}>
+    <button className="primary-button" onClick={activateMonthlyDevPro}>
+      DEV TEST — MONTHLY PRO (30 DAYS)
+    </button>
+
+    <button className="primary-button" onClick={activateYearlyDevPro}>
+      DEV TEST — YEARLY PRO (365 DAYS)
+    </button>
+
+    <button className="primary-button" onClick={deactivateDevPro}>
+      DEV TEST — DEACTIVATE PRO
+    </button>
+
+    <small>Development testing only. Not a real purchase.</small>
+  </div>
+)}
+
         </div>
   
         <p className="pro-note">
