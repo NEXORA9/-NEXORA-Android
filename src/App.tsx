@@ -3320,7 +3320,6 @@ case 'Routine Maker':
         setNotice(`AdMob error: ${String(error)}`)
       }
     }
-    setNotice('AdMob banner request completed.')
     void startAdMob()
   
     return () => {
