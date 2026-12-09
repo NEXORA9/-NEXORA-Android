@@ -1,5 +1,17 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { registerPlugin } from '@capacitor/core'
+import ReactMarkdown from 'react-markdown'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.min.css'
+import {
+  AdMob,
+  AdmobConsentStatus,
+  BannerAdPluginEvents,
+  BannerAdPosition,
+  BannerAdSize
+} from '@capacitor-community/admob'
 import {
   Activity, ArrowUpRight, Bell, BookOpen,
   Check, ChevronRight, Clock, Crown, Flame, Gift,
@@ -13,27 +25,48 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   onAuthStateChanged,
-  getRedirectResult,
-  signInWithRedirect,
   updateProfile,
   signOut,
-  GoogleAuthProvider,
-  signInWithCredential,
   type User as FirebaseUser
 } from 'firebase/auth'
 
-import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
 
 import { auth } from './firebase'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Capacitor } from '@capacitor/core'
 
+
+const ReminderVoice = registerPlugin<{
+  start(options: { text: string; id?: number }): Promise<void>
+  stop(options?: { id?: number }): Promise<void>
+  getStatus(): Promise<{ active: boolean; id: number }>
+  getExactAlarmStatus(): Promise<{ granted: boolean }>
+  openExactAlarmSettings(): Promise<void>
+  schedule(options: {
+    id: number
+    text: string
+    hour: number
+    minute: number
+    repeat?: boolean
+  }): Promise<void>
+  cancel(options: { id: number }): Promise<void>
+}>('ReminderVoice')
+
+
+
+const FloatingBubble = registerPlugin<{
+  enable(): Promise<void>
+  disable(): Promise<void>
+  isEnabled(): Promise<{ enabled: boolean }>
+}>('FloatingBubble')
+
+
 const API_URL = 'https://nexora-app.karngaurav503.workers.dev'
 
 const features = [
   { name: 'AI Assistant', desc: 'Chat with Nexo', icon: MessageCircle, color: 'purple' },
-  { name: 'Homework Help', desc: 'Get step-by-step help', icon: BookOpen, color: 'pink' },
+  { name: 'Grow Your Mind', desc: 'Learn, solve and improve', icon: BookOpen, color: 'pink' },
   { name: 'Routine Maker', desc: 'Plan your day', icon: Clock, color: 'cyan' },
   { name: 'Smart Reminder', desc: 'Never miss anything', icon: Bell, color: 'blue' },
   { name: 'Nexora Pro', desc: 'Unlock premium features', icon: Crown, color: 'gold' },
@@ -46,6 +79,7 @@ type Reminder = {
   title: string
   time: string
   done: boolean
+  scheduledAt?: number
 }
 type RoutineTask = {
   id: number
@@ -57,13 +91,23 @@ type RoutineTask = {
 type RoutineProfile = {
   wakeTime: string
   sleepTime: string
+  commitmentType: string
+  commitmentStart: string
+  commitmentEnd: string
   commitments: string
   freeTime: string
+  freeTimeStart: string
+  freeTimeEnd: string
   goals: string
   dayType: string
+  otherCommitmentStart: string
+  otherCommitmentEnd: string
 }
 function App() {
   const [showSplash, setShowSplash] = useState(true)
+  const [showAppLockGuide, setShowAppLockGuide] = useState(() => {
+    return localStorage.getItem('nexora-app-lock-guide-seen') !== 'true'
+  })
 
 useEffect(() => {
   const timer = setTimeout(() => {
@@ -73,6 +117,27 @@ useEffect(() => {
   return () => clearTimeout(timer)
 }, [])
   const [page, setPage] = useState('Home')
+  const [bubbleEnabled, setBubbleEnabled] = useState(() => {
+    return localStorage.getItem('nexora-floating-bubble') !== 'false'
+  })
+
+const toggleFloatingBubble = async () => {
+  try {
+    if (bubbleEnabled) {
+      await FloatingBubble.disable()
+      setBubbleEnabled(false)
+      localStorage.setItem('nexora-floating-bubble', 'false')
+    } else {
+      await FloatingBubble.enable()
+      setBubbleEnabled(true)
+      localStorage.setItem('nexora-floating-bubble', 'true')
+    }
+  } catch (error) {
+    console.error('Floating Bubble toggle error:', error)
+  }
+}
+
+
   const [reminderAlertsEnabled, setReminderAlertsEnabled] = useState(() => {
     return localStorage.getItem('nexora-reminder-alerts') !== 'false'
   })
@@ -195,79 +260,178 @@ const runAcademicModule = async (module: string) => {
   setAcademicLoading(true)
   setAcademicError('')
   setAcademicResult('')
+
   const gradeType =
-  tutorCountry === 'India' ? 'Class' :
-  tutorCountry === 'United Kingdom' || tutorCountry === 'Australia'
-    ? 'Year' : 'Grade'
+    tutorCountry === 'India'
+      ? 'Class'
+      : tutorCountry === 'United Kingdom' ||
+        tutorCountry === 'Australia'
+      ? 'Year'
+      : 'Grade'
+
+  const studentContext = `
+STUDENT PROFILE:
+Education system: ${tutorCountry}
+${gradeType}: ${tutorClass}
+Subject: ${tutorSubject}
+Learning level: ${tutorLevel}
+
+IMPORTANT RULES:
+- Teach at the student's selected education level.
+- Use simple, age-appropriate language.
+- Be accurate and educational.
+- Explain difficult words when necessary.
+- Do not invent facts, formulas or missing question details.
+- Keep the response well-organized and easy to understand.
+- Follow the exact output format requested by the student.
+- If the student asks for a short answer, keep it short.
+- If the student asks for detailed steps, explain each step.
+`
+
   const prompts: Record<string, string> = {
     'AI Tutor': `
-Teach this topic to a Class ${tutorClass} student.
-Subject: ${tutorSubject}
-Topic: ${academicInput}
-Level: ${tutorLevel}
+${studentContext}
 
-Explain from basics, step by step, using simple language.
-Include examples, important points and a short recap.
-Use age-appropriate teaching.
-`,
-'Homework Help': `
-Help the student solve this homework question:
+ROLE: You are NEXORA AI Tutor.
+
+TOPIC:
 ${academicInput}
 
-First, identify what the question is asking.
-Then provide:
-1. A clear step-by-step solution.
-2. Simple explanations for every step.
-3. Important formulas or concepts, if needed.
-4. The final answer clearly highlighted.
-5. A short explanation to help the student understand the concept.
+Teach this topic from the basics.
 
-Use age-appropriate language.
-Do not invent missing information.
+Include:
+1. Simple definition.
+2. Explanation in logical steps.
+3. Important concepts and formulas.
+4. One clear example.
+5. Important points to remember.
+6. Short recap.
+
+Make the student understand the concept, not just memorize it.
 `,
+
+    'Homework Help': `
+${studentContext}
+
+ROLE: You are NEXORA Homework Helper.
+
+QUESTION:
+${academicInput}
+
+Help solve the question.
+
+Output:
+1. What the question asks.
+2. Step-by-step solution.
+3. Relevant formula or concept.
+4. Final answer.
+5. Short explanation.
+
+Do not skip important calculation steps.
+If information is missing, clearly mention it.
+`,
+
     'Deep Solve': `
-Solve this academic question step by step:
+${studentContext}
+
+ROLE: You are NEXORA Deep Solve.
+
+PROBLEM:
 ${academicInput}
 
-Explain the method, formulas, calculations and final answer.
-Do not skip important reasoning.
+Solve carefully.
+
+Include:
+1. Given information.
+2. What needs to be found.
+3. Relevant formula or method.
+4. Step-by-step working.
+5. Final answer.
+6. Verification, if possible.
+
+Do not invent values or skip necessary reasoning.
 `,
 
     'Challenge Mode': `
-Create a practice challenge about:
+${studentContext}
+
+ROLE: You are NEXORA Challenge Mode.
+
+TOPIC:
 ${academicInput}
 
-Generate 5 age-appropriate questions.
-Give four options for each MCQ.
-Do not reveal answers immediately.
+Create exactly 5 practice questions.
+
+Rules:
+- Use age-appropriate difficulty.
+- Give 4 options for every MCQ.
+- Include a mix of easy and challenging questions.
+- Do not reveal the answers immediately.
+- Ask the student to submit their answers for checking.
 `,
 
     'Exam Simulator': `
-Create a mini exam on:
+${studentContext}
+
+ROLE: You are NEXORA Exam Simulator.
+
+EXAM TOPIC:
 ${academicInput}
 
-Generate 10 questions with marks and difficulty levels.
-Provide the answer key separately at the end.
+Create a mini examination.
+
+Include:
+1. 10 questions.
+2. Marks for each question.
+3. A mix of difficulty levels.
+4. Clear exam instructions.
+5. A separate answer key at the end.
+
+Keep questions relevant to the selected education level.
 `,
 
     'Weakness Detector': `
-Analyze the student's academic difficulties:
+${studentContext}
+
+ROLE: You are NEXORA Weakness Detector.
+
+STUDENT INPUT:
 ${academicInput}
 
-Identify possible weak concepts, explain why they may be difficult,
-and suggest a practical improvement plan with practice priorities.
-Do not assume mistakes that were not provided.
+Analyze only the information provided.
+
+Include:
+1. Concepts that may need improvement.
+2. Why those concepts can be difficult.
+3. Specific practice recommendations.
+4. A simple improvement plan.
+5. A short self-check exercise.
+
+Do not claim that the student has a weakness without supporting evidence.
 `,
 
     'Skill Development': `
-Create a skill-development lesson based on:
+${studentContext}
+
+ROLE: You are NEXORA Skill Development Coach.
+
+SKILL OR GOAL:
 ${academicInput}
 
-Include a practical activity, a beginner-friendly explanation,
-a challenge and a way to measure progress.
+Create a beginner-friendly learning plan.
+
+Include:
+1. What the skill means.
+2. Important basics.
+3. Practical activity.
+4. Small challenge.
+5. How to measure progress.
+6. Recommended next learning step.
+
+Keep the plan realistic and easy to follow.
 `
   }
- 
+
   try {
     const response = await fetch(`${API_URL}/api/chat`, {
       method: 'POST',
@@ -284,7 +448,21 @@ a challenge and a way to measure progress.
     const data = await response.json()
 
     if (!response.ok) {
-      throw new Error(data.error || 'Academic request failed.')
+      if (
+        response.status === 429 ||
+        data.code === 'DAILY_LIMIT_REACHED'
+      ) {
+        throw new Error(
+          data.error ||
+          'You have used all 15 free AI credits for today. Your credits will reset tomorrow.'
+        )
+      }
+
+      throw new Error(
+        `${data.error || 'Assistant request failed'} — ${
+          data.details || `HTTP ${response.status}`
+        }`
+      )
     }
 
     const result = data.reply || data.response || data.message || ''
@@ -297,6 +475,8 @@ a challenge and a way to measure progress.
     saveAcademicProgress(module, academicInput)
 
   } catch (error) {
+    console.error('ACADEMIC ERROR:', error)
+
     setAcademicError(
       error instanceof Error
         ? error.message
@@ -306,7 +486,6 @@ a challenge and a way to measure progress.
     setAcademicLoading(false)
   }
 }
-
 const [deviceId] = useState(() => {
   let id = localStorage.getItem('nexora-device-id')
 
@@ -325,15 +504,83 @@ const [deviceId] = useState(() => {
   ])
   const [loading, setLoading] = useState(false)
   const reminderVoiceActive = useRef(false)
+  const routineRepeatTimer = useRef<number | undefined>(undefined)
 const activeReminderIds = useRef<number[]>([])
 const [speakingReminderIds, setSpeakingReminderIds] = useState<number[]>([])
-  const [reminders, setReminders] = useState<Reminder[]>(() => {
+const completingReminderIds = useRef<number[]>([])
+const reminderPermissionsReady = useRef<boolean | null>(null)
+
+
+const [reminders, setReminders] = useState<Reminder[]>(() => {
+  try {
+    return JSON.parse(localStorage.getItem('nexora-reminders') || '[]')
+  } catch {
+    return []
+  }
+})
+
+
+useEffect(() => {
+  if (!Capacitor.isNativePlatform()) return
+
+  const syncReminderVoiceStatus = async () => {
     try {
-      return JSON.parse(localStorage.getItem('nexora-reminders') || '[]')
-    } catch {
-      return []
+      const status = await ReminderVoice.getStatus()
+
+      if (status.active) {
+        reminderVoiceActive.current = true
+
+        if (status.id >= 0) {
+          const matchingReminder = reminders.find(
+            item => getReminderNotificationId(item.id) === status.id
+          )
+
+          const reminderId = matchingReminder?.id ?? status.id
+
+          if (matchingReminder) {
+            activeReminderIds.current = [matchingReminder.id]
+          }
+
+          setSpeakingReminderIds(previous =>
+            previous.length === 1 && previous[0] === reminderId
+              ? previous
+              : [reminderId]
+          )
+        } else {
+          setSpeakingReminderIds(activeReminderIds.current)
+        }
+      } else {
+        reminderVoiceActive.current = false
+        activeReminderIds.current = []
+
+        setSpeakingReminderIds(previous =>
+          previous.length === 0 ? previous : []
+        )
+      }
+    } catch (error) {
+      console.warn('Reminder voice status sync failed:', error)
     }
-  })
+  }
+
+  void syncReminderVoiceStatus()
+
+  const timer = window.setInterval(() => {
+    void syncReminderVoiceStatus()
+  }, 1000)
+
+  return () => window.clearInterval(timer)
+}, [reminders])
+
+
+const [countdownNow, setCountdownNow] = useState(Date.now())
+
+useEffect(() => {
+  const timer = window.setInterval(() => {
+    setCountdownNow(Date.now())
+  }, 1000)
+
+  return () => window.clearInterval(timer)
+}, [])
   useEffect(() => {
     localStorage.setItem('nexora-reminders', JSON.stringify(reminders))
   }, [reminders])
@@ -345,12 +592,18 @@ const [speakingReminderIds, setSpeakingReminderIds] = useState<number[]>([])
   const [routineProfile, setRoutineProfile] = useState<RoutineProfile>({
     wakeTime: '05:00',
     sleepTime: '22:00',
+    commitmentType: 'None',
+    commitmentStart: '15:00',
+    commitmentEnd: '19:00',
     commitments: '',
+    otherCommitmentStart: '15:00',
+otherCommitmentEnd: '17:00',
     freeTime: '',
+    freeTimeStart: '17:00',
+    freeTimeEnd: '19:00',
     goals: '',
     dayType: 'Normal day'
   })
-  
   const [routineTasks, setRoutineTasks] = useState<RoutineTask[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('nexora-routine') || '[]')
@@ -361,22 +614,25 @@ const [speakingReminderIds, setSpeakingReminderIds] = useState<number[]>([])
   
   const [routineLoading, setRoutineLoading] = useState(false)
   const [routineVoiceStyle, setRoutineVoiceStyle] = useState('Motivational')
+  const todayRoutineKey = new Date().toLocaleDateString('en-CA')
+
   const [completedRoutineIds, setCompletedRoutineIds] = useState<number[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem('nexora-routine-completed') || '[]')
+      return JSON.parse(
+        localStorage.getItem(`nexora-routine-completed-${todayRoutineKey}`) || '[]'
+      )
     } catch {
       return []
     }
   })
   
   const [editingRoutineIds, setEditingRoutineIds] = useState<number[]>([])
-  
   useEffect(() => {
     localStorage.setItem(
-      'nexora-routine-completed',
+      `nexora-routine-completed-${todayRoutineKey}`,
       JSON.stringify(completedRoutineIds)
     )
-  }, [completedRoutineIds])
+  }, [completedRoutineIds, todayRoutineKey])
   useEffect(() => {
     localStorage.setItem('nexora-routine', JSON.stringify(routineTasks))
   }, [routineTasks])
@@ -483,6 +739,10 @@ const levelProgress = (levelXp / levelRequirement) * 100
     ...premiumMilestones
   ].sort((a, b) => a.level - b.level)
   const earnedRewards = rewardMilestones.filter(item => level >= item.level)
+  const currentHunterTitle =
+  [...earnedRewards]
+    .filter(item => item.name !== 'NEXORA Pro - 3 Days')
+    .sort((a, b) => b.level - a.level)[0]?.name || 'ROOKIE'
   const updateDailyStreak = () => {
     const today = new Date().toLocaleDateString('en-CA')
   
@@ -549,111 +809,152 @@ const levelProgress = (levelXp / levelRequirement) * 100
     }
   }
   
-useEffect(() => {
-  const checkReminders = () => {
-    const now = new Date()
-    const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-    const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`
-
-    let fired: Record<string, boolean> = {}
-
-    try {
-      fired = JSON.parse(localStorage.getItem('nexora-fired-reminders') || '{}')
-    } catch {
-      fired = {}
-    }
-
-    const due = reminders.filter(item => {
-      const key = `${today}-${item.id}`
-      return !item.done && item.time === currentTime && !fired[key]
-    })
-
-    if (due.length > 0) {
-      due.forEach(item => {
-        fired[`${today}-${item.id}`] = true
-      })
-
-      localStorage.setItem('nexora-fired-reminders', JSON.stringify(fired))
-
-      startReminderVoice(
-        `Yo Hunter! Time to lock in! ${due.map(item => item.title).join('. ')}. No excuses. Let's get it done!`,
-        due.map(item => item.id)
-      )
-    }
-  }
-
-  checkReminders()
-  const timer = window.setInterval(checkReminders, 15000)
-
-  return () => window.clearInterval(timer)
-}, [reminders])
-
-const startReminderVoice = (text: string, ids: number[]) => {
-  reminderVoiceActive.current = true
-  activeReminderIds.current = ids
-  setSpeakingReminderIds(ids)
-
-  const sayAgain = async () => {
-    if (!reminderVoiceActive.current) return
-
-    try {
-      await TextToSpeech.speak({
-        text,
-        lang: 'en-IN',
-        rate: 1.08,
-        pitch: 1.15,
-        volume: 1,
-      })
-
-      if (reminderVoiceActive.current) {
-        window.setTimeout(sayAgain, 1000)
-      }
-    } catch (error) {
-      console.error('Reminder voice error:', error)
-      reminderVoiceActive.current = false
-      setNotice('Reminder voice playback failed.')
-    }
-  }
-
-  void TextToSpeech.stop().then(() => sayAgain())
-}
-
-const stopReminderVoice = () => {
-  reminderVoiceActive.current = false
-  void TextToSpeech.stop()
-
-  const ids = activeReminderIds.current
-  activeReminderIds.current = []
-
-  setSpeakingReminderIds([])
-  
-
-  setNotice('Reminder voice stopped.')
-}
   useEffect(() => {
-    let active = true
-    let repeatTimer: number | undefined
+    // Native Android par voice ReminderAlarmReceiver handle karega.
+    // Browser par JavaScript voice alert chalta rahega.
+    if (Capacitor.isNativePlatform()) return
   
-    const checkRoutineAlerts = () => {
-      if (!active || !('speechSynthesis' in window)) return
-  
+    const checkReminders = () => {
       const now = new Date()
-      const currentTime =
-        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-  
-      const today =
-        `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`
+      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+      const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`
   
       let fired: Record<string, boolean> = {}
   
       try {
-        fired = JSON.parse(
-          localStorage.getItem('nexora-fired-routine-alerts') || '{}'
-        )
+        fired = JSON.parse(localStorage.getItem('nexora-fired-reminders') || '{}')
       } catch {
         fired = {}
       }
   
+      const due = reminders.filter(item => {
+        const key = `${today}-${item.id}`
+        return !item.done && item.time === currentTime && !fired[key]
+      })
+  
+      if (due.length > 0) {
+        due.forEach(item => {
+          fired[`${today}-${item.id}`] = true
+        })
+  
+        localStorage.setItem('nexora-fired-reminders', JSON.stringify(fired))
+  
+        startReminderVoice(
+          `Yo Hunter! Time to lock in! ${due.map(item => item.title).join('. ')}. No excuses. Let's get it done!`,
+          due.map(item => item.id)
+        )
+      }
+    }
+  
+    checkReminders()
+    const timer = window.setInterval(checkReminders, 15000)
+  
+    return () => window.clearInterval(timer)
+  }, [reminders])
+
+const startReminderVoice = async (text: string, ids: number[]) => {
+  reminderVoiceActive.current = false
+
+  try {
+    if (!Capacitor.isNativePlatform() && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+
+    reminderVoiceActive.current = true
+    activeReminderIds.current = ids
+    setSpeakingReminderIds(ids)
+
+    if (Capacitor.isNativePlatform()) {
+      await TextToSpeech.stop()
+      await ReminderVoice.start({
+        text,
+        id: ids[0] != null ? getReminderNotificationId(ids[0]) : -1
+      })
+
+    } else {
+      if (!('speechSynthesis' in window)) {
+        throw new Error('Browser speech is not supported.')
+      }
+
+      const speakLoop = () => {
+        if (!reminderVoiceActive.current) return
+
+        const utterance = new SpeechSynthesisUtterance(text)
+        utterance.lang = 'en-IN'
+        utterance.rate = 0.98
+        utterance.pitch = 1
+
+        utterance.onend = () => {
+          if (!reminderVoiceActive.current) return
+          window.setTimeout(speakLoop, 700)
+        }
+
+        utterance.onerror = (event) => {
+          if (!reminderVoiceActive.current) return
+
+          console.error('Browser reminder voice error:', event)
+          reminderVoiceActive.current = false
+          activeReminderIds.current = []
+          setSpeakingReminderIds([])
+          setNotice('Browser reminder voice could not play.')
+        }
+
+        window.speechSynthesis.speak(utterance)
+      }
+
+      speakLoop()
+    }
+  } catch (error) {
+    console.error('Reminder voice error:', error)
+    reminderVoiceActive.current = false
+    activeReminderIds.current = []
+    setSpeakingReminderIds([])
+    setNotice('Reminder voice could not start.')
+  }
+}
+
+const stopReminderVoice = async () => {
+  reminderVoiceActive.current = false
+
+  try {
+    if (Capacitor.isNativePlatform()) {
+      await ReminderVoice.stop()
+      await TextToSpeech.stop()
+    } else if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+  } catch (error) {
+    console.error('Reminder voice stop error:', error)
+  }
+
+  activeReminderIds.current = []
+  setSpeakingReminderIds([])
+  setNotice('Reminder voice stopped.')
+}
+useEffect(() => {
+  // Android par native alarm voice handle karega.
+if (Capacitor.isNativePlatform()) return
+  let active = true
+
+  const checkRoutineAlerts = () => {
+    if (!active) return
+
+    const now = new Date()
+    const currentTime =
+      `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+
+    const today =
+      `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`
+
+    let fired: Record<string, boolean> = {}
+
+    try {
+      fired = JSON.parse(
+        localStorage.getItem('nexora-fired-routine-alerts') || '{}'
+      )
+    } catch {
+      fired = {}
+    }
       const dueTasks = routineTasks.filter(task => {
         const key = `${today}-${task.id}`
         return task.time === currentTime && !fired[key]
@@ -694,7 +995,11 @@ const stopReminderVoice = () => {
 
       void speakAlert()
 
-      repeatTimer = window.setInterval(() => {
+      if (routineRepeatTimer.current) {
+        window.clearInterval(routineRepeatTimer.current)
+      }
+      
+      routineRepeatTimer.current = window.setInterval(() => {
         void speakAlert()
       }, 10000)
     }
@@ -706,7 +1011,11 @@ const stopReminderVoice = () => {
     return () => {
       active = false
       window.clearInterval(timer)
-      if (repeatTimer) window.clearInterval(repeatTimer)
+    
+      if (routineRepeatTimer.current) {
+        window.clearInterval(routineRepeatTimer.current)
+        routineRepeatTimer.current = undefined
+      }
     }
   }, [routineTasks, routineVoiceStyle])
   const addRoutineTask = () => {
@@ -720,6 +1029,8 @@ const stopReminderVoice = () => {
     setRoutineTasks(prev =>
       [...prev, newTask].sort((a, b) => a.time.localeCompare(b.time))
     )
+  
+    setEditingRoutineIds(prev => [...prev, newTask.id])
   }
   
   const speakRoutine = async () => {
@@ -760,60 +1071,89 @@ const stopReminderVoice = () => {
   const toggleRoutineDone = async (id: number) => {
     const task = routineTasks.find(item => item.id === id)
     if (!task) return
-    await cancelRoutineNotification(id)
   
-    const praiseMessages = [
-      'Excellent work! Quest completed.',
-      'Amazing! You are making progress.',
-      'Well done! Another mission cleared.',
-      'Outstanding! Keep your momentum going.',
-      'Great job! You earned your XP.',
-      'Victory! You stayed disciplined.'
-    ]
-  
-    const message =
-      praiseMessages[completedRoutineIds.length % praiseMessages.length]
-  
-    const remainingTasks = routineTasks.filter(item => item.id !== id)
-  
-    addXP(10)
-updateDailyStreak()
-
-setRoutineTasks(remainingTasks)
-    setCompletedRoutineIds([])
-  
-    if (remainingTasks.length === 0) {
-      setNotice('LEGENDARY! Your entire routine is completed. +10 XP')
-    } else {
-      setNotice(`${message} +10 XP`)
+    if (completedRoutineIds.includes(id)) {
+      setNotice('This task is already completed today.')
+      return
     }
   
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel()
+    const [taskHour, taskMinute] = task.time.split(':').map(Number)
+    const now = new Date()
+    const currentMinutes = now.getHours() * 60 + now.getMinutes()
+    const taskMinutes = taskHour * 60 + taskMinute
   
-      const speech = new SpeechSynthesisUtterance(
-        remainingTasks.length === 0
-          ? 'Legendary! Your entire routine is completed. You did an amazing job!'
-          : message
-      )
+    if (currentMinutes < taskMinutes) {
+      setNotice(`You can complete this task at ${task.time} or later. No XP earned yet.`)
+      return
+    }
   
-      speech.rate = 1
-      speech.pitch = 1.05
-      window.speechSynthesis.speak(speech)
+    const nextCompleted = [...completedRoutineIds, id]
+  
+    setCompletedRoutineIds(nextCompleted)
+    addXP(2)
+    updateDailyStreak()
+  
+    const allCompleted =
+      routineTasks.length > 0 &&
+      routineTasks.every(item => nextCompleted.includes(item.id))
+  
+    let bonusMessage = ''
+  
+    if (allCompleted) {
+      const bonusKey = `nexora-routine-bonus-${todayRoutineKey}`
+  
+      if (localStorage.getItem(bonusKey) !== 'true') {
+        addXP(10)
+        localStorage.setItem(bonusKey, 'true')
+        bonusMessage = ' Full routine bonus +10 XP!'
+      }
+    }
+  
+    setNotice(`Task completed! +2 XP.${bonusMessage}`)
+  
+    if (routineRepeatTimer.current) {
+      window.clearInterval(routineRepeatTimer.current)
+      routineRepeatTimer.current = undefined
+    }
+    
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await ReminderVoice.stop({
+          id: getRoutineNotificationId(id)
+        })
+      }
+    
+      await TextToSpeech.stop()
+    } catch (error) {
+      console.error('Routine voice stop error:', error)
     }
   }
-  
-  
   const toggleRoutineEdit = async (id: number) => {
     const task = routineTasks.find(item => item.id === id)
     if (!task) return
   
     const isCurrentlyEditing = editingRoutineIds.includes(id)
-  
     if (isCurrentlyEditing) {
+      if (!task.title.trim()) {
+        setNotice('Please enter an activity title before saving.')
+        return
+      }
+    
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(task.time)) {
+        setNotice('Please enter a valid task time.')
+        return
+      }
+    
       await cancelRoutineNotification(id)
-      await scheduleRoutineNotification(task)
-      setNotice('Routine task updated successfully!')
+    
+      if (Capacitor.isNativePlatform()) {
+        const scheduled = await scheduleRoutineNotification(task)
+        if (!scheduled) return
+    
+        setNotice('Routine task saved and alarm scheduled.')
+      } else {
+        setNotice('Routine task saved. Test alarm scheduling in Android APK.')
+      }
     }
   
     setEditingRoutineIds(prev =>
@@ -822,7 +1162,7 @@ setRoutineTasks(remainingTasks)
         : [...prev, id]
     )
   }
-  const generateRoutine = async () => {
+  const generateRoutine = async (attempt = 0) => {
     if (!routineProfile.goals.trim()) {
       setNotice('Please enter your daily goals first.')
       return
@@ -838,8 +1178,20 @@ setRoutineTasks(remainingTasks)
   
   Wake-up time: ${routineProfile.wakeTime}
   Sleep time: ${routineProfile.sleepTime}
-  Fixed commitments: ${routineProfile.commitments}
-  Available free time: ${routineProfile.freeTime}
+  Fixed commitment: ${
+    routineProfile.commitmentType === 'None'
+      ? 'No fixed commitment'
+      : `${routineProfile.commitmentType} from ${routineProfile.commitmentStart} to ${routineProfile.commitmentEnd}`
+  }
+  Additional commitments: ${
+    routineProfile.commitments.trim()
+      ? `${routineProfile.commitments} from ${routineProfile.otherCommitmentStart} to ${routineProfile.otherCommitmentEnd}`
+      : 'None'
+  }
+  Available free time: ${
+    routineProfile.freeTime.trim() || 'Not specified'
+  }
+  Available free-time window: ${routineProfile.freeTimeStart} to ${routineProfile.freeTimeEnd}
   User goals: ${routineProfile.goals}
   Day type: ${routineProfile.dayType}
   
@@ -858,6 +1210,14 @@ setRoutineTasks(remainingTasks)
   - Use 24-hour time format (HH:mm).
   - Create realistic activities between wake-up and sleep time.
   - Respect fixed commitments.
+  - Never schedule any activity during the user's fixed commitment time.
+  - Treat the entire fixed commitment period as unavailable.
+  - Never schedule any activity during additional commitment time.
+- Prioritize the user's goals during the available free-time window.
+- Respect both start and end times of all commitments.
+- Treat free time as the preferred window for personal goals, not as an extra commitment.
+  - Do not schedule meals, breaks, or reminders inside the fixed commitment.
+  - Never assume the user has school, work, college, or tuition unless selected.
   - Include reasonable breaks, meals and rest.
   - Do not overlap activities.
   - Keep descriptions short.
@@ -872,7 +1232,21 @@ setRoutineTasks(remainingTasks)
 'X-Device-ID': deviceId,
 'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone
         },
-        body: JSON.stringify({ message: prompt })
+        body: JSON.stringify({
+          message: attempt > 0
+            ? `${prompt}
+        
+        IMPORTANT: Your previous routine violated a commitment. Regenerate the entire routine. Do not schedule activities during the fixed commitment ${
+              routineProfile.commitmentType !== 'None'
+                ? `${routineProfile.commitmentStart} to ${routineProfile.commitmentEnd}`
+                : 'None'
+            } or additional commitment ${
+              routineProfile.commitments.trim()
+                ? `${routineProfile.otherCommitmentStart} to ${routineProfile.otherCommitmentEnd}`
+                : 'None'
+            }.`
+            : prompt
+        })
       })
   
       const data = await response.json()
@@ -894,7 +1268,58 @@ setRoutineTasks(remainingTasks)
       ) {
         throw new Error('AI returned an invalid routine format.')
       }
-  
+      const blockedRanges = [
+        ...(routineProfile.commitmentType !== 'None'
+          ? [{
+              start: routineProfile.commitmentStart,
+              end: routineProfile.commitmentEnd
+            }]
+          : []),
+      
+        ...(routineProfile.commitments.trim()
+          ? [{
+              start: routineProfile.otherCommitmentStart,
+              end: routineProfile.otherCommitmentEnd
+            }]
+          : [])
+      ]
+      
+      const isTimeBlocked = (time: string) => {
+        const [hour, minute] = time.split(':').map(Number)
+        const taskMinutes = hour * 60 + minute
+      
+        return blockedRanges.some(range => {
+          const [sh, sm] = range.start.split(':').map(Number)
+          const [eh, em] = range.end.split(':').map(Number)
+      
+          const start = sh * 60 + sm
+          const end = eh * 60 + em
+      
+          if (start === end) return false
+      
+          if (start < end) {
+            return taskMinutes >= start && taskMinutes < end
+          }
+      
+          return taskMinutes >= start || taskMinutes < end
+        })
+      }
+      
+      const hasCommitmentConflict = parsed.some(item =>
+        isTimeBlocked(item.time)
+      )
+      
+      if (hasCommitmentConflict && attempt < 1) {
+        setRoutineLoading(false)
+        return await generateRoutine(attempt + 1)
+      }
+      
+      if (hasCommitmentConflict) {
+        throw new Error(
+          'AI could not create a routine that respects your fixed commitments. Please try again.'
+        )
+      }
+      
       const sorted = parsed
         .map((item, index) => ({
           id: Date.now() + index,
@@ -902,8 +1327,21 @@ setRoutineTasks(remainingTasks)
           title: item.title,
           description: item.description
         }))
+        .filter(item => !isTimeBlocked(item.time))
         .sort((a, b) => a.time.localeCompare(b.time))
-  
+      if (Capacitor.isNativePlatform()) {
+        for (const oldTask of routineTasks) {
+          const oldNotificationId = getRoutineNotificationId(oldTask.id)
+      
+          await LocalNotifications.cancel({
+            notifications: [{ id: oldNotificationId }]
+          })
+      
+          await ReminderVoice.cancel({
+            id: oldNotificationId
+          })
+        }
+      }
         setRoutineTasks(sorted)
 
         if (Capacitor.isNativePlatform()) {
@@ -926,41 +1364,94 @@ setRoutineTasks(remainingTasks)
   const sendMessage = async () => {
     const text = message.trim()
     if (!text || loading) return
-
+  
+    const nexoraPrompt = `
+  You are NEXO, the personal AI assistant inside NEXORA.
+  
+  YOUR BEHAVIOUR:
+  - Be helpful, intelligent, accurate and professional.
+  - Reply in the same language as the user.
+  - Understand Hinglish, Hindi and English.
+  - Keep normal answers short and direct.
+  - Give detailed explanations only when requested or necessary.
+  - Use headings and numbered steps when they improve clarity.
+  - For coding help, provide exact code and explain where it belongs.
+  - For study questions, teach in simple, age-appropriate language.
+  - For calculations, verify the result before answering.
+  - Never invent facts, sources, live updates or completed actions.
+  - If you do not know something, say so clearly.
+  - Ask one relevant clarification if the request is unclear.
+  - Do not repeat the user's question unnecessarily.
+  - Do not add unnecessary introductions or filler.
+  
+  IMPORTANT:
+  Answer the user's actual request first.
+  Be concise by default, but complete when detail is needed.
+  
+  USER MESSAGE:
+  ${text}
+  `
+  
     setChat(prev => [...prev, { role: 'user', text }])
     setMessage('')
     setLoading(true)
-
+  
     try {
       const response = await fetch(`${API_URL}/api/chat`, {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
-            'X-Device-ID': deviceId,
-            'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone
-          },
-        body: JSON.stringify({ message: text })
+          'Content-Type': 'application/json',
+          'X-Device-ID': deviceId,
+          'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone
+        },
+        body: JSON.stringify({
+          message: nexoraPrompt
+        })
       })
-
+  
       const data = await response.json()
+  
       if (!response.ok) {
+        if (
+          response.status === 429 ||
+          data.code === 'DAILY_LIMIT_REACHED'
+        ) {
+          throw new Error(
+            data.error ||
+            'You have used all 15 free AI credits for today. Your credits will reset tomorrow.'
+          )
+        }
+  
         throw new Error(
-          `${data.error || 'Assistant request failed'} — ${data.details || `HTTP ${response.status}`}`
+          `${data.error || 'Assistant request failed'} — ${
+            data.details || `HTTP ${response.status}`
+          }`
         )
       }
-
-      const reply = data.reply || data.response || data.message ||
+  
+      const reply =
+        data.reply ||
+        data.response ||
+        data.message ||
         'I received your message, but the server returned no reply.'
-      setChat(prev => [...prev, { role: 'assistant', text: reply }])
+  
+      setChat(prev => [
+        ...prev,
+        { role: 'assistant', text: reply }
+      ])
+  
     } catch (error) {
       console.error('NEXORA AI ERROR:', error)
-
-      setChat(prev => [...prev, {
-        role: 'assistant',
-        text: error instanceof Error
-          ? `AI Error: ${error.message}`
-          : 'Unknown AI connection error.'
-      }])
+  
+      setChat(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          text: error instanceof Error
+            ? `AI Error: ${error.message}`
+            : 'Unknown AI connection error.'
+        }
+      ])
     } finally {
       setLoading(false)
     }
@@ -980,14 +1471,13 @@ setRoutineTasks(remainingTasks)
         }
       }
   
-      const exactStatus =
-        await LocalNotifications.checkExactNotificationSetting()
+      const exactStatus = await ReminderVoice.getExactAlarmStatus()
   
       console.log('EXACT ALARM STATUS:', exactStatus)
   
-      if (exactStatus.exactAlarm !== true) {
+      if (!exactStatus.granted) {
         setNotice('Please enable Alarms & reminders for NEXORA.')
-        await LocalNotifications.changeExactNotificationSetting()
+        await ReminderVoice.openExactAlarmSettings()
         return false
       }
   
@@ -1003,52 +1493,184 @@ setRoutineTasks(remainingTasks)
 
 const getRoutineNotificationId = (id: number) =>
   1000000000 + (Math.abs(id) % 1000000000)
+  
+  const scheduleReminderNotification = async (
+    reminder: Reminder
+  ): Promise<boolean> => {
+    try {
+      if (reminder.done) return false
+      if (!Capacitor.isNativePlatform()) return true
 
-const scheduleReminderNotification = async (reminder: Reminder) => {
-  try {
-    if (reminder.done) return
-    if (!Capacitor.isNativePlatform()) return
+      const hasPermission = await requestReminderPermission()
+      if (!hasPermission) return false
 
-    const hasPermission = await requestReminderPermission()
-    if (!hasPermission) return
+      const [hours, minutes] = reminder.time.split(':').map(Number)
 
-    const [hours, minutes] = reminder.time.split(':').map(Number)
+      if (
+        !Number.isInteger(hours) ||
+        !Number.isInteger(minutes) ||
+        hours < 0 || hours > 23 ||
+        minutes < 0 || minutes > 59
+      ) {
+        setNotice('Invalid reminder time.')
+        return false
+      }
 
-    const result = await LocalNotifications.schedule({
-      notifications: [
-        {
-          id: getReminderNotificationId(reminder.id),
-          title: 'NEXORA Reminder',
-          body: reminder.title,
-          schedule: {
-            on: {
-              hour: hours,
-              minute: minutes
-            },
-            allowWhileIdle: true
+      const notificationId = getReminderNotificationId(reminder.id)
+
+      const triggerDate = new Date()
+      triggerDate.setHours(hours, minutes, 0, 0)
+
+      if (triggerDate.getTime() <= Date.now()) {
+        triggerDate.setDate(triggerDate.getDate() + 1)
+      }
+
+      await ReminderVoice.schedule({
+        id: notificationId,
+        text: `Yo Hunter! Time to lock in! ${reminder.title}. No excuses. Let's get it done!`,
+        hour: hours,
+        minute: minutes,
+        repeat: false
+      })
+
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: notificationId,
+            title: 'NEXORA Reminder',
+            body: reminder.title,
+            schedule: {
+              at: triggerDate,
+              allowWhileIdle: true
+            }
           }
-        }
-      ]
-    })
+        ]
+      })
 
-    console.log('REMINDER SCHEDULE RESULT:', result)
-    console.log('PENDING REMINDERS:', await LocalNotifications.getPending())
-  } catch (error) {
-    console.error('Reminder scheduling error:', error)
-    setNotice('Could not schedule notification.')
+      console.log('REMINDER VOICE SCHEDULED:', notificationId)
+      console.log('REMINDER TRIGGER TIME:', triggerDate)
+
+      return true
+
+    } catch (error) {
+      console.error('Reminder scheduling error:', error)
+      setNotice('Could not schedule reminder. Please check alarm permissions.')
+      return false
+    }
   }
-}
+  
+  const cancelReminderNotification = async (id: number) => {
+    try {
+      const notificationId = getReminderNotificationId(id)
+  
+      await LocalNotifications.cancel({
+        notifications: [{ id: notificationId }]
+      })
+  
+      if (Capacitor.isNativePlatform()) {
+        await ReminderVoice.cancel({ id: notificationId })
+      }
+    } catch (error) {
+      console.error('Reminder cancellation error:', error)
+    }
+  }
 
-const cancelReminderNotification = async (id: number) => {
-  try {
-    await LocalNotifications.cancel({
-      notifications: [{ id: getReminderNotificationId(id) }]
-    })
+  const scheduleRoutineNotification = async (task: any): Promise<boolean> => {
+    let voiceScheduled = false
+  
+    try {
+      if (!Capacitor.isNativePlatform()) return false
+  
+      if (!task.title?.trim()) {
+        setNotice('Please enter a routine task title.')
+        return false
+      }
+  
+      const hasPermission = await requestReminderPermission()
+      if (!hasPermission) return false
+  
+      const [hours, minutes] = task.time.split(':').map(Number)
+  
+      if (
+        !Number.isInteger(hours) ||
+        !Number.isInteger(minutes) ||
+        hours < 0 || hours > 23 ||
+        minutes < 0 || minutes > 59
+      ) {
+        setNotice('Invalid routine task time.')
+        return false
+      }
+  
+      const notificationId = getRoutineNotificationId(task.id)
+  
+      await ReminderVoice.schedule({
+        id: notificationId,
+        text: `Time to complete your routine task: ${task.title}`,
+        hour: hours,
+        minute: minutes,
+        repeat: true
+      })
+  
+      voiceScheduled = true
+  
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: notificationId,
+            title: 'NEXORA ROUTINE',
+            body: `Time to complete: ${task.title}`,
+            schedule: {
+              on: {
+                hour: hours,
+                minute: minutes
+              },
+              allowWhileIdle: true
+            }
+          }
+        ]
+      })
+  
+      console.log('ROUTINE VOICE ALARM SCHEDULED:', task.title)
+      return true
+  
+    } catch (error) {
+      console.error('Routine notification error:', error)
+  
+      try {
+        const notificationId = getRoutineNotificationId(task.id)
+  
+        await LocalNotifications.cancel({
+          notifications: [{ id: notificationId }]
+        })
+  
+        if (voiceScheduled) {
+          await ReminderVoice.cancel({ id: notificationId })
+        }
+      } catch (cancelError) {
+        console.error('Routine alarm rollback error:', cancelError)
+      }
+  
+      setNotice('Could not schedule routine notification or voice alarm.')
+      return false
+    }
+  }
+  const cancelRoutineNotification = async (id: number) => {
+    try {
+      const notificationId = getRoutineNotificationId(id)
+  
+      await LocalNotifications.cancel({
+        notifications: [{ id: notificationId }]
+      })
+  
+      if (Capacitor.isNativePlatform()) {
+        await ReminderVoice.cancel({ id: notificationId })
+      }
     } catch (error) {
       console.error('Routine notification cancel error:', error)
     }
   }
   
+
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     if (routineTasks.length === 0) return
@@ -1067,177 +1689,228 @@ const cancelReminderNotification = async (id: number) => {
   
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
-    if (reminders.length === 0) return
-  
-    const restoreReminders = async () => {
-      const hasPermission = await requestReminderPermission()
-      if (!hasPermission) return
-  
-      for (const reminder of reminders) {
-        if (!reminder.done) {
-          await scheduleReminderNotification(reminder)
+
+    let checking = false
+    
+      const restoreReminders = async () => {
+        if (checking || document.visibilityState === 'hidden') return
+    
+        checking = true
+    
+        try {
+          const notificationPermission =
+            await LocalNotifications.checkPermissions()
+    
+          const exactStatus =
+            await ReminderVoice.getExactAlarmStatus()
+    
+          const permissionReady =
+            notificationPermission.display === 'granted' &&
+            exactStatus.granted
+    
+          reminderPermissionsReady.current = permissionReady
+    
+          if (!permissionReady) return
+    
+          for (const reminder of reminders) {
+            if (!reminder.done) {
+              await scheduleReminderNotification(reminder)
+            }
+          }
+    
+        } catch (error) {
+          console.error('Reminder restore error:', error)
+        } finally {
+          checking = false
         }
       }
-    }
-  
-    void restoreReminders()
-  }, [])
-  
-  const addReminder = async () => {
-    if (!newReminder.trim()) return
-
-    if (editingReminderId !== null) {
-      const updatedReminder = reminders.find(
-        item => item.id === editingReminderId
-      )
-
-      if (!updatedReminder) return
-
-      const updated = {
-        ...updatedReminder,
-        title: newReminder.trim(),
-        time: reminderTime
+    
+      const handleAppResume = () => {
+        if (document.visibilityState === 'visible') {
+          void restoreReminders()
+        }
       }
-
-      setReminders(prev =>
-        prev.map(item =>
-          item.id === editingReminderId ? updated : item
-        )
-      )
-
-      if (editingReminderId !== null) {
-        await cancelReminderNotification(editingReminderId)
+    
+      void restoreReminders()
+    
+      document.addEventListener('visibilitychange', handleAppResume)
+      window.addEventListener('focus', handleAppResume)
+    
+      return () => {
+        document.removeEventListener('visibilitychange', handleAppResume)
+        window.removeEventListener('focus', handleAppResume)
       }
-      await scheduleReminderNotification(updated)
+    }, [reminders])
+ 
+const addReminder = async () => {
+  if (!newReminder.trim()) return
 
-      setNotice('Reminder updated successfully.')
-    } else {
-      const newItem = {
-        id: Date.now(),
-        title: newReminder.trim(),
-        time: reminderTime,
-        done: false
-      }
+  if (editingReminderId !== null) {
+    const updatedReminder = reminders.find(
+      item => item.id === editingReminderId
+    )
 
-      setReminders(prev => [...prev, newItem])
-      await scheduleReminderNotification(newItem)
+    if (!updatedReminder) return
 
-      setNotice('Reminder added successfully.')
+    const updated = {
+      ...updatedReminder,
+      title: newReminder.trim(),
+      time: reminderTime
     }
 
-    setNewReminder('')
-    setReminderTime('18:00')
-    setEditingReminderId(null)
-    setShowReminderForm(false)
+    await cancelReminderNotification(editingReminderId)
+
+    setReminders(prev =>
+      prev.map(item =>
+        item.id === editingReminderId ? updated : item
+      )
+    )
+    const scheduled = await scheduleReminderNotification(updated)
+
+    setNotice(
+      scheduled
+        ? 'Reminder updated successfully.'
+        : 'Reminder saved, but alert is not scheduled yet. Please allow notifications and Alarms & reminders.'
+    )
+  } else {
+    const newItem = {
+      id: Date.now(),
+      title: newReminder.trim(),
+      time: reminderTime,
+      done: false
+    }
+
+    setReminders(prev => [...prev, newItem])
+    const scheduled = await scheduleReminderNotification(newItem)
+
+    setNotice(
+      scheduled
+        ? 'Reminder added successfully.'
+        : 'Reminder saved, but alert is not scheduled yet. Please allow notifications and Alarms & reminders.'
+    )
   }
 
-  const toggleReminder = async (id: number) => {
-    const reminder = reminders.find(item => item.id === id)
+  setNewReminder('')
+  setReminderTime('18:00')
+  setEditingReminderId(null)
+  setShowReminderForm(false)
+}
 
-    if (!reminder) return
-
-    if (!reminder.done) {
-      addXP(10)
-      updateDailyStreak()
-      setReminders(prev =>
-        prev.map(item =>
-          item.id === id ? { ...item, done: true } : item
-        )
-      )
-
-      await cancelReminderNotification(id)
-    } else {
-      const updated = { ...reminder, done: false }
-
-      setReminders(prev =>
-        prev.map(item =>
-          item.id === id ? updated : item
-        )
-      )
-
-      await scheduleReminderNotification(updated)
-    }
-  }
   const removeReminder = async (id: number) => {
-    await cancelReminderNotification(id)
-
+    try {
+      await cancelReminderNotification(id)
+    } catch (error) {
+      console.warn('Notification cancellation unavailable:', error)
+    }
+  
     setReminders(prev => prev.filter(item => item.id !== id))
-
     setNotice('Reminder deleted successfully.')
   }
-
-  const renderFeature = (name: string) => {
-    switch (name) {
-
-      case 'AI Assistant':
-        return (
-          <div className="feature-panel nexo-chat-panel">
-            <span className="eyebrow">NEXORA // PERSONAL AI</span>
-            <h1>Meet Nexo.</h1>
-            <p>Your personal AI companion. Ask anything and let's figure it out.</p>
-
-            <div className="nexo-chat-window">
-            <div className="nexo-chat-header">
-  <div className="nexo-avatar">
-    <img src="/nexora-logo.svg" alt="NEXORA" />
-  </div>
-
-  <strong>Nexo AI</strong>
-  <span>Personal Assistant</span>
-  <span className="nexo-online">● ONLINE</span>
-</div>
-
-              <div className="nexo-chat-messages">
-                {chat.map((item, index) => (
-                  <div
-                    key={index}
-                    className={`nexo-message ${item.role === 'user' ? 'user-message' : 'assistant-message'}`}
-                  >
-                    {item.text}
-                  </div>
-                ))}
-
-                
-                
-{loading && (
-  <div className="nexo-message assistant-message nexo-thinking">
-    <span className="thinking-label">NEXO SYSTEM PROCESSING</span>
-    <div className="thinking-dots">
-      <span />
-      <span />
-      <span />
-    </div>
-  </div>
-)}
-              </div>
-
-              <div className="nexo-chat-input">
-                <textarea
-                  value={message}
-                  onChange={e => setMessage(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault()
-                      void sendMessage()
-                    }
-                  }}
-                  placeholder="Message Nexo..."
-                  rows={1}
-                />
-                <button
-                  className="primary-button"
-                  onClick={() => void sendMessage()}
-                  disabled={!message.trim() || loading}
-                >
-                  <Send size={18} />
-                </button>
-              </div>
-              <span className="nexo-chat-note">Nexo AI can make mistakes. Verify important information.</span>
-            </div>
-          </div>
-        )
-
+  const completeReminderFromStop = async (id: number) => {
+    const reminder = reminders.find(item => item.id === id)
   
+    if (!reminder) return
+    if (completingReminderIds.current.includes(id)) return
+  
+    completingReminderIds.current = [
+      ...completingReminderIds.current,
+      id
+    ]
+  
+    try {
+      await stopReminderVoice()
+  
+      addXP(5)
+      updateDailyStreak()
+  
+      await removeReminder(id)
+  
+      setNotice('Reminder stopped and deleted! +5 XP.')
+    } catch (error) {
+      console.error('Reminder completion error:', error)
+      setNotice('Could not complete reminder.')
+    } finally {
+      completingReminderIds.current =
+        completingReminderIds.current.filter(itemId => itemId !== id)
+    }
+  }
+                
+  const renderFeature = (name: string) => {
+    switch (name) {              
+  case 'AI Assistant':
+    return (
+      <div className="feature-panel nexo-assistant-panel">
+        <div className="panel-top">
+          <div>
+            <span className="eyebrow">NEXORA // PERSONAL INTELLIGENCE</span>
+            <h2>AI Assistant</h2>
+            <p>Your personal AI companion, Nexo.</p>
+          </div>
+          <span className="system-online">
+            <span className="online-dot" /> ONLINE
+          </span>
+        </div>
+
+        <div className="nexo-chat-messages">
+          {chat.map((item, index) => (
+            <div
+              key={index}
+              className={`nexo-message ${
+                item.role === 'user' ? 'user-message' : 'assistant-message'
+              }`}
+            >
+           <div className="message-content">
+  <ReactMarkdown
+    remarkPlugins={[remarkMath]}
+    rehypePlugins={[rehypeKatex]}
+  >
+    {item.text.replace(/\\([*_`])/g, '$1')}
+  </ReactMarkdown>
+</div>
+            </div>
+          ))}
+
+          {loading && (
+            <div className="nexo-message assistant-message nexo-thinking">
+              <span className="thinking-label">NEXO SYSTEM PROCESSING</span>
+              <div className="thinking-dots">
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="nexo-chat-input">
+          <textarea
+            value={message}
+            onChange={e => setMessage(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                void sendMessage()
+              }
+            }}
+            placeholder="Message Nexo..."
+            rows={1}
+          />
+
+          <button
+            className="primary-button"
+            onClick={() => void sendMessage()}
+            disabled={!message.trim() || loading}
+          >
+            <Send size={18} />
+          </button>
+        </div>
+
+        <span className="nexo-chat-note">
+          Nexo AI can make mistakes. Verify important information.
+        </span>
+      </div>
+    )
+
       case 'AI Tutor':
         return (
           <div className="feature-panel academic-workspace">
@@ -1321,7 +1994,14 @@ const cancelReminderNotification = async (id: number) => {
                     <Volume2 size={16} /> Listen
                   </button>
                 </div>
-                <div className="academic-result-content">{academicResult}</div>
+                <div className="academic-result-content">
+  <ReactMarkdown
+    remarkPlugins={[remarkMath]}
+    rehypePlugins={[rehypeKatex]}
+  >
+    {academicResult}
+  </ReactMarkdown>
+</div>
               </div>
             )}
           </div>
@@ -1651,10 +2331,35 @@ Cancel
               <div className="empty-state"><Bell size={30} /><h3>No reminders yet</h3><p>Add a reminder to organise your day.</p></div>
             ) : reminders.map(item => (
               <div className="reminder-item" key={item.id}>
-                <button className={`check-circle ${item.done ? 'checked' : ''}`} onClick={() => toggleReminder(item.id)}>
-                  {item.done && <Check size={14} />}
-                </button>
-                <div className="reminder-info"><strong>{item.title}</strong><span><Clock size={13} /> {item.time}</span></div>
+               <button
+  className="remove-button"
+  onClick={() => removeReminder(item.id)}
+  title="Delete reminder"
+>
+  <X size={16} />
+</button>
+<div className="reminder-info">
+  <strong>{item.title}</strong>
+  <span><Clock size={13} /> {item.time}</span>
+  {speakingReminderIds.includes(item.id) ? (
+    <span className="settings-active">ALARM RINGING</span>
+  ) : (
+    <span>
+      <Clock size={13} />{' '}
+      {(() => {
+        const [hours, minutes] = item.time.split(':').map(Number)
+        const target = new Date(countdownNow)
+        target.setHours(hours, minutes, 0, 0)
+        if (target.getTime() <= countdownNow) target.setDate(target.getDate() + 1)
+        const seconds = Math.floor((target.getTime() - countdownNow) / 1000)
+        const h = Math.floor(seconds / 3600)
+        const m = Math.floor((seconds % 3600) / 60)
+        const s = seconds % 60
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} remaining`
+      })()}
+    </span>
+  )}
+</div>
                 <button
   className="icon-button"
   onClick={() => {
@@ -1666,9 +2371,12 @@ Cancel
 >
 <Pencil size={16} />
 </button>
-                <button className="remove-button" onClick={() => removeReminder(item.id)}><X size={16} /></button>
-                {speakingReminderIds.includes(item.id) ? (
-  <button className="primary-button" onClick={stopReminderVoice}>
+                
+{speakingReminderIds.includes(item.id) ? (
+  <button
+    className="primary-button"
+    onClick={() => void completeReminderFromStop(item.id)}
+  >
     STOP
   </button>
 ) : (
@@ -1685,7 +2393,7 @@ Cancel
               </div>
             ))}
             <p className="small-note">
-  Complete a reminder to earn 10 XP. Reminders are saved on this device. Active voice alerts repeat until stopped.
+            Complete a reminder to earn 5 XP. Reminders are saved on this device. Active voice alerts repeat until stopped.
 </p>
           </div>
         )
@@ -1729,22 +2437,32 @@ Cancel
                       <span>Claimed ✓</span>
                     ) : unlocked ? (
                       <button
-                        onClick={() => {
-                          setClaimedRewards(previous => {
-                            const updated = [...previous, item.name]
-                          
-                            if (item.name.startsWith('NEXORA Pro - 3 Days')) {
-                              activateProReward()
-                            }
-                          
-                            localStorage.setItem(
-                              'nexora-claimed-rewards',
-                              JSON.stringify(updated)
-                            )
-                          
-                            return updated
-                          })
-                        }}
+                      onClick={() => {
+                        let savedRewards: string[] = []
+                      
+                        try {
+                          savedRewards = JSON.parse(
+                            localStorage.getItem('nexora-claimed-rewards') || '[]'
+                          )
+                        } catch {
+                          savedRewards = []
+                        }
+                      
+                        if (savedRewards.includes(item.name)) return
+                      
+                        const updated = [...savedRewards, item.name]
+                      
+                        if (item.name.startsWith('NEXORA Pro - 3 Days')) {
+                          activateProReward()
+                        }
+                      
+                        localStorage.setItem(
+                          'nexora-claimed-rewards',
+                          JSON.stringify(updated)
+                        )
+                      
+                        setClaimedRewards(updated)
+                      }}
                       >
                         Claim
                       </button>
@@ -1756,7 +2474,7 @@ Cancel
               })}
             </div>
           )
-case 'Homework Help':
+        case 'Grow Your Mind':
   return (
     <div className="feature-panel academic-system">
 
@@ -1921,26 +2639,128 @@ case 'Routine Maker':
           </div>
         </div>
 
+        {/* FIXED COMMITMENT */}
         <div className="routine-field">
-          <label>FIXED COMMITMENTS</label>
-          <textarea
-            placeholder="School, college, work, coaching..."
-            value={routineProfile.commitments}
+          <label>FIXED COMMITMENT</label>
+
+          <select
+            value={routineProfile.commitmentType}
             onChange={e => setRoutineProfile(prev => ({
-              ...prev, commitments: e.target.value
+              ...prev,
+              commitmentType: e.target.value
             }))}
-          />
+          >
+            <option value="None">No fixed commitment</option>
+            <option value="School">School</option>
+            <option value="Tuition">Tuition</option>
+            <option value="College">College</option>
+            <option value="Work">Work</option>
+            <option value="Other">Other</option>
+          </select>
+
+          {routineProfile.commitmentType !== 'None' && (
+            <div className="routine-time-range">
+              <label>START TIME</label>
+              <input
+                className="routine-time-input"
+                type="time"
+                value={routineProfile.commitmentStart}
+                onChange={e => setRoutineProfile(prev => ({
+                  ...prev,
+                  commitmentStart: e.target.value
+                }))}
+              />
+
+              <label>END TIME</label>
+              <input
+                className="routine-time-input"
+                type="time"
+                value={routineProfile.commitmentEnd}
+                onChange={e => setRoutineProfile(prev => ({
+                  ...prev,
+                  commitmentEnd: e.target.value
+                }))}
+              />
+            </div>
+          )}
         </div>
 
+        {/* ADDITIONAL COMMITMENTS */}
         <div className="routine-field">
-          <label>AVAILABLE FREE TIME</label>
+          <label>ADDITIONAL COMMITMENTS</label>
+
           <textarea
-            placeholder="Afternoon 3–5 PM, evening 7–9 PM..."
-            value={routineProfile.freeTime}
+            placeholder="Any other fixed activities or responsibilities?"
+            value={routineProfile.commitments}
             onChange={e => setRoutineProfile(prev => ({
-              ...prev, freeTime: e.target.value
+              ...prev,
+              commitments: e.target.value
             }))}
           />
+
+          {routineProfile.commitments.trim() && (
+            <div className="routine-time-range">
+              <label>START TIME</label>
+              <input
+                className="routine-time-input"
+                type="time"
+                value={routineProfile.otherCommitmentStart}
+                onChange={e => setRoutineProfile(prev => ({
+                  ...prev,
+                  otherCommitmentStart: e.target.value
+                }))}
+              />
+
+              <label>END TIME</label>
+              <input
+                className="routine-time-input"
+                type="time"
+                value={routineProfile.otherCommitmentEnd}
+                onChange={e => setRoutineProfile(prev => ({
+                  ...prev,
+                  otherCommitmentEnd: e.target.value
+                }))}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* AVAILABLE FREE TIME */}
+        <div className="routine-field">
+          <label>AVAILABLE FREE TIME</label>
+
+          <textarea
+            placeholder="What do you usually do in your free time?"
+            value={routineProfile.freeTime}
+            onChange={e => setRoutineProfile(prev => ({
+              ...prev,
+              freeTime: e.target.value
+            }))}
+          />
+
+          <div className="routine-time-range">
+            <label>START TIME</label>
+            <input
+              className="routine-time-input"
+              type="time"
+              value={routineProfile.freeTimeStart}
+              onChange={e => setRoutineProfile(prev => ({
+                ...prev,
+                freeTimeStart: e.target.value
+              }))}
+            />
+
+            <label>END TIME</label>
+            <input
+              className="routine-time-input"
+              type="time"
+              value={routineProfile.freeTimeEnd}
+              onChange={e => setRoutineProfile(prev => ({
+                ...prev,
+                freeTimeEnd: e.target.value
+              }))}
+            />
+          </div>
         </div>
 
         <div className="routine-field">
@@ -1972,7 +2792,7 @@ case 'Routine Maker':
 
         <button
           className="primary-button routine-generate-button"
-          onClick={generateRoutine}
+          onClick={() => generateRoutine()}
           disabled={routineLoading}
         >
           <Sparkles size={18} />
@@ -2020,7 +2840,7 @@ case 'Routine Maker':
             <span>ACTIVE MISSIONS</span>
             <button
               className="icon-button"
-              onClick={generateRoutine}
+              onClick={() => generateRoutine()}
               disabled={routineLoading}
               title="Regenerate routine"
             >
@@ -2040,7 +2860,8 @@ case 'Routine Maker':
                 <div className="routine-task-time">
                   <Clock size={15} />
                   <input
-                    type="time"
+  className="routine-time-input"
+  type="time"
                     value={task.time}
                     disabled={!isEditing}
                     onChange={e => setRoutineTasks(prev =>
@@ -2092,7 +2913,7 @@ case 'Routine Maker':
                     className="primary-button"
                     onClick={() => toggleRoutineDone(task.id)}
                   >
-                    <Check size={15} /> COMPLETE +10 XP
+                    <Check size={15} /> COMPLETE +2 XP
                   </button>
 
                   <button
@@ -2139,8 +2960,8 @@ case 'Routine Maker':
           <p>Everything you need to get started.</p>
   
           <ul>
-            <li>15 AI requests per day</li>
-            <li>AI Assistant and Homework Help</li>
+          <li>15 AI Credits per day</li>
+          <li>AI Assistant and Grow Your Mind</li>
             <li>Routine Maker</li>
             <li>Smart Reminder</li>
             <li>XP and achievements</li>
@@ -2158,7 +2979,7 @@ case 'Routine Maker':
           <p>Unlock more power and productivity.</p>
   
           <ul>
-            <li>Higher AI usage limits</li>
+          <li>Higher AI Credits allowance</li>
             <li>Advanced productivity tools</li>
             <li>Exclusive themes and rewards</li>
             <li>Ad-free experience</li>
@@ -2172,13 +2993,14 @@ case 'Routine Maker':
     <small>Per month</small>
 
     <div className="plan-benefits">
-      <p>✓ 150 AI requests / day</p>
-      <p>✓ 100 Smart Reminders / month</p>
-      <p>✓ Premium themes</p>
-      <p>✓ Advanced tools</p>
-      <p>✓ Ad-free experience</p>
-    </div>
-  </div>
+  <p>✓ 600 Shared AI Credits / month</p>
+  <p>✓ Use across all AI-powered features</p>
+  <p>✓ NEXO Chat, AI Routine Maker & Smart Reminder AI</p>
+  <p>✓ Premium themes and rewards</p>
+  <p>✓ Advanced productivity tools</p>
+  <p>✓ Ad-free experience</p>
+</div>
+</div>
 
   <div className="pro-price-option yearly-deal">
     <span>✦ BEST VALUE · YEARLY</span>
@@ -2190,17 +3012,18 @@ case 'Routine Maker':
     </div>
 
     <div className="plan-benefits">
-      <p>✓ 300 AI requests / day</p>
-      <p>✓ 200 Smart Reminders / month</p>
-      <p>✓ Premium themes</p>
-      <p>✓ Advanced tools</p>
-      <p>✓ Ad-free experience</p>
-      <p>✦ Exclusive yearly rewards</p>
-    </div>
+  <p>✓ 7,200 Shared AI Credits / year</p>
+  <p>✓ Use across all AI-powered features</p>
+  <p>✓ NEXO Chat, AI Routine Maker & Smart Reminder AI</p>
+  <p>✓ Premium themes and rewards</p>
+  <p>✓ Advanced productivity tools</p>
+  <p>✓ Ad-free experience</p>
+  <p>✦ Exclusive yearly rewards</p>
   </div>
 </div>
 
-  
+</div>
+
 {isProActive ? (
   <div className="pro-active-status">
     <strong>✦ NEXORA PRO ACTIVE</strong>
@@ -2249,13 +3072,20 @@ case 'Routine Maker':
   </div>
 
   <div className="settings-profile-info">
-    <strong>
-      {currentUser?.displayName || 'My Workspace'}
-    </strong>
-    <span>
-      {currentUser?.email || 'Not signed in'}
+  <strong>
+    {currentUser?.displayName || 'My Workspace'}
+  </strong>
+
+  {currentUser && (
+    <span className="hunter-title">
+      🏆 {currentHunterTitle}
     </span>
-  </div>
+  )}
+
+  <span>
+    {currentUser?.email || 'Not signed in'}
+  </span>
+</div>
 
   {currentUser ? (
     <button
@@ -2434,6 +3264,80 @@ case 'Routine Maker':
   ]
 
   const [showLoginScreen, setShowLoginScreen] = useState(false)
+  useEffect(() => {
+    if (
+      !Capacitor.isNativePlatform() ||
+      showSplash ||
+      showAppLockGuide ||
+      showLoginScreen ||
+      isProActive
+    ) {
+      return
+    }
+    let cancelled = false
+    let sizeListener: { remove: () => Promise<void> } | undefined
+  
+    const startAdMob = async () => {
+      try {
+        let consentInfo = await AdMob.requestConsentInfo()
+        setNotice(`AdMob consent: ${consentInfo.status} | Can request ads: ${consentInfo.canRequestAds}`)
+  
+        if (
+          consentInfo.isConsentFormAvailable &&
+          consentInfo.status === AdmobConsentStatus.REQUIRED
+        ) {
+          consentInfo = await AdMob.showConsentForm()
+        }
+  
+        if (cancelled || !consentInfo.canRequestAds) return
+  
+        await AdMob.initialize()
+  
+        if (cancelled) return
+  
+        sizeListener = await AdMob.addListener(
+          BannerAdPluginEvents.SizeChanged,
+          (size) => {
+            const content = document.querySelector<HTMLElement>('.page-content')
+  
+            if (content) {
+              content.style.paddingBottom =
+                size.height > 0 ? `${size.height + 24}px` : ''
+            }
+          }
+        )
+  
+        await AdMob.showBanner({
+          adId: 'ca-app-pub-3940256099942544/6300978111',
+          adSize: BannerAdSize.ADAPTIVE_BANNER,
+          position: BannerAdPosition.BOTTOM_CENTER,
+          margin: 0
+        })
+
+        setNotice('AdMob test banner request completed.')
+      } catch (error) {
+        console.error('AdMob test banner error:', error)
+        setNotice(`AdMob error: ${String(error)}`)
+      }
+    }
+    setNotice('AdMob banner request completed.')
+    void startAdMob()
+  
+    return () => {
+      cancelled = true
+  
+      if (sizeListener) {
+        void sizeListener.remove()
+      }
+  
+      void AdMob.removeBanner().catch(error => {
+        console.error('AdMob banner cleanup error:', error)
+      })
+  
+      const content = document.querySelector<HTMLElement>('.page-content')
+      if (content) content.style.paddingBottom = ''
+    }
+  }, [showSplash, showAppLockGuide, showLoginScreen, isProActive])
   const [loginMode, setLoginMode] = useState<'signin' | 'signup'>('signin')
   const [showPassword, setShowPassword] = useState(false) 
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null)
@@ -2449,21 +3353,6 @@ useEffect(() => {
   })
 
   return unsubscribe
-}, [])
-useEffect(() => {
-  if (Capacitor.isNativePlatform()) return
-
-  getRedirectResult(auth)
-    .then(result => {
-      if (result?.user) {
-        setShowLoginScreen(false)
-        setNotice('Welcome to NEXORA!')
-      }
-    })
-    .catch(error => {
-      console.error('Google redirect error:', error)
-      setAuthError('Google sign-in failed. Please try again.')
-    })
 }, [])
 const handleAuthSubmit = async (e: FormEvent<HTMLFormElement>) => {
   e.preventDefault()
@@ -2520,46 +3409,6 @@ const handleAuthSubmit = async (e: FormEvent<HTMLFormElement>) => {
   }
 }
 
-
-const handleGoogleLogin = async () => {
-  setAuthError('')
-  setAuthLoading(true)
-
-  try {
-    if (Capacitor.isNativePlatform()) {
-      const result = await FirebaseAuthentication.signInWithGoogle({
-        skipNativeAuth: true
-      })
-
-      const idToken = result.credential?.idToken
-      const accessToken = result.credential?.accessToken
-
-      if (!idToken) {
-        throw new Error('Google sign-in did not return an ID token.')
-      }
-
-      const credential = GoogleAuthProvider.credential(
-        idToken,
-        accessToken
-      )
-
-      await signInWithCredential(auth, credential)
-      setShowLoginScreen(false)
-      setNotice('Welcome to NEXORA!')
-    } else {
-      await signInWithRedirect(auth, new GoogleAuthProvider())
-    }
-  } catch (error) {
-    const authErr = error as { code?: string; message?: string }
-    console.error('Google login error:', error)
-    setAuthError(
-      `${authErr.code || 'unknown'}: ${authErr.message || 'Google login failed.'}`
-    )
-    setAuthLoading(false)
-  }
-}
-
-
 const handlePasswordReset = async () => {
   setAuthError('')
 
@@ -2598,7 +3447,52 @@ if (showSplash) {
     </div>
   )
 }
+if (showAppLockGuide) {
+  return (
+    <div className="login-screen">
+      <div className="login-glow"></div>
 
+      <div className="login-card">
+        <img
+          src="/nexora-logo.svg"
+          alt="NEXORA"
+          className="login-logo"
+        />
+
+        <span className="eyebrow">NEXORA // QUICK SETUP</span>
+
+        <h1>Keep NEXORA Ready.</h1>
+
+        <p>
+          Some Android phones let you lock an app in the Recent Apps screen
+          so it is less likely to be cleared accidentally.
+        </p>
+
+        <ol>
+          <li>Open Android Recent Apps.</li>
+          <li>Tap the NEXORA app icon or open its app menu.</li>
+          <li>If available, choose Lock or tap the padlock icon.</li>
+        </ol>
+
+        <p>
+          Steps vary by phone. If you cannot find this option, check your
+          phone manufacturer's instructions.
+        </p>
+
+        <button
+          type="button"
+          className="primary-button login-submit"
+          onClick={() => {
+            localStorage.setItem('nexora-app-lock-guide-seen', 'true')
+            setShowAppLockGuide(false)
+          }}
+        >
+          GOT IT — CONTINUE
+        </button>
+      </div>
+    </div>
+  )
+}
 if (showLoginScreen) {
   return (
     <div className="login-screen">
@@ -2665,22 +3559,18 @@ if (showLoginScreen) {
     ? 'SIGN IN'
     : 'CREATE ACCOUNT'}
           </button>
-        </form>
+          </form>
 
-        <div className="login-divider"><span>OR</span></div>
-
-        <button
-  className="secondary-button login-google"
-  onClick={handleGoogleLogin}
->
-  <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
-    <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/>
-    <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/>
-    <path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/>
-    <path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3c1.6-4.8 6.1-8.3 11.4-8.3z"/>
-  </svg>
-  <span>Continue with Google</span>
-</button>
+{loginMode === 'signin' && (
+  <button
+    type="button"
+    className="login-switch"
+    onClick={handlePasswordReset}
+    disabled={authLoading}
+  >
+    Forgot Password?
+  </button>
+)}
 
         <button
           className="login-switch"
@@ -2840,6 +3730,20 @@ return (
 </div>
                 <div className="hero-decoration">NEXORA / SHADOW SYSTEM</div>
               </section>
+
+              <section className="bubble-control-panel">
+  <div>
+    <strong>SHADOW ACCESS</strong>
+    <p>Keep your system within reach. One tap. Instant access.</p>
+  </div>
+
+  <button
+    className="secondary-button"
+    onClick={toggleFloatingBubble}
+  >
+    {bubbleEnabled ? 'Turn OFF' : 'Turn ON'}
+  </button>
+</section>
 
               <section className="welcome-panel">
                 <div className="welcome-user">

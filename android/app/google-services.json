@@ -22,6 +22,22 @@
           }
         },
         {
+          "client_id": "672849171473-nvbh15cfjmu0om2v0uv9ifgkc8a7pkfm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nexora.app",
+            "certificate_hash": "6604eae2785cc7d8e88c0257ea568894b2820bb6"
+          }
+        },
+        {
+          "client_id": "672849171473-qqhsuh6sb9bdqqsafgsn02k3hma6ctrt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nexora.app",
+            "certificate_hash": "d3fc7dec454b98799c3d850ab6d27940984cfec7"
+          }
+        },
+        {
           "client_id": "672849171473-e2cgcu44qv8jjkuclq8ukbpehg9pp2v8.apps.googleusercontent.com",
           "client_type": 3
         }
